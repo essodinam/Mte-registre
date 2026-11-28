@@ -1056,6 +1056,7 @@ function SignupForm({ onBack, businessType }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [errField, setErrField] = useState(null);
+  const [legalDoc, setLegalDoc] = useState(null);
   const fail = (field, msg) => { setErr(msg); setErrField(field); setTimeout(() => { try { document.getElementById("su-" + field)?.focus(); } catch (e) {} }, 0); };
   const call = async (payload) => {
     const r = await fetch("/api/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -1130,13 +1131,14 @@ function SignupForm({ onBack, businessType }) {
         </div>
         <label className="flex items-start gap-3 text-xs py-1 min-h-[44px]" style={{ color: "#6B6558" }}>
           <input id="su-consent" type="checkbox" checked={f.consent} onChange={(e) => setF((x) => ({ ...x, consent: e.target.checked }))} className="mt-0.5 w-5 h-5 shrink-0" />
-          <span>J'ai 18 ans ou plus et j'accepte que MTE Registre enregistre ces informations pour créer et gérer mon compte.{fe("consent")}</span>
+          <span>J'ai 18 ans ou plus et j'accepte que MTE Registre enregistre ces informations pour créer et gérer mon compte, ainsi que la <button type="button" onClick={(e) => { e.preventDefault(); setLegalDoc("privacy"); }} className="underline">confidentialité</button> et les <button type="button" onClick={(e) => { e.preventDefault(); setLegalDoc("terms"); }} className="underline">conditions générales</button>.{fe("consent")}</span>
         </label>
         {err && !errField && <p role="alert" className="text-xs text-center" style={{ color: "#B3321F" }}>{err}</p>}
         <button disabled={busy || !plans?.enabled} onClick={submit} className="w-full py-3 min-h-[48px] rounded-lg text-sm font-medium disabled:opacity-40" style={{ background: "#1B1F1C", color: "#F0ECE3" }}>
           {busy ? "Redirection vers le paiement…" : !plans ? "Chargement…" : "Payer et créer mon commerce"}
         </button>
         <button onClick={onBack} className="w-full min-h-[44px] text-sm" style={{ color: "#6B6558" }}>Retour</button>
+        {legalDoc && <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />}
       </div>
     </div>
   );
@@ -4006,9 +4008,81 @@ function PublicPageCard({ shopId, shopName, publicSlug, setPublicSlug, publicPho
   );
 }
 
+/* ---------- Confidentialité et conditions générales ---------- */
+const LEGAL_DOCS = {
+  privacy: {
+    title: "Politique de confidentialité",
+    blocks: [
+      ["p", "MTE Registre, produit de Moïse Tech & Énergie (Lomé, Togo), ne collecte que les informations nécessaires pour créer ton compte commerce, encaisser ton abonnement et faire fonctionner l'application."],
+      ["h", "Données collectées à l'inscription"],
+      ["ul", ["Nom, prénom et âge (l'inscription est réservée aux personnes de 18 ans et plus).", "Numéro de téléphone, et adresse e-mail si tu la donnes.", "Nom du commerce, type d'activité et pays."]],
+      ["h", "Données de ton commerce"],
+      ["p", "Les ventes, le stock, les dépenses, les vendeurs et les clients que tu enregistres sont conservés pour que tu les retrouves sur tous tes appareils. Ils t'appartiennent."],
+      ["h", "Paiement"],
+      ["p", "Le paiement de l'abonnement se fait sur la page sécurisée du prestataire (SasPay au Togo, GeniusPay en Côte d'Ivoire, au Sénégal et au Bénin). MTE Registre ne voit ni ne stocke ton numéro de carte ou ton code Mobile Money ; elle reçoit seulement la confirmation du paiement."],
+      ["h", "À quoi servent ces données"],
+      ["ul", ["Créer et gérer ton compte et ton abonnement.", "Te donner ton code d'accès et te contacter pour le support.", "Prévenir le propriétaire du service d'une nouvelle inscription.", "Protéger l'inscription contre les robots (Google reCAPTCHA)."]],
+      ["h", "Qui y a accès"],
+      ["p", "Toi et les personnes à qui tu donnes accès à ton commerce (vendeurs, caissiers). Moïse Tech & Énergie y accède pour le support et l'administration. Les données sont hébergées chez Supabase (base de données) et Vercel (application). Nous ne vendons pas tes données."],
+      ["h", "Page publique"],
+      ["p", "Si tu publies la page de ton commerce, seuls le nom, le logo, les produits avec prix et photo, ta chaîne WhatsApp, ton numéro de commande et tes horaires sont visibles. Le stock exact et tes coûts ne sont jamais affichés. Tu peux retirer la page à tout moment."],
+      ["h", "Durée de conservation"],
+      ["p", "Tes données sont conservées tant que ton commerce est actif. Après la fin de l'abonnement, elles sont conservées 30 jours pour te permettre de les récupérer, puis supprimées."],
+      ["h", "Tes droits"],
+      ["p", "Tu peux demander l'accès à tes informations, leur correction ou leur suppression, en écrivant sur WhatsApp au 71 67 02 58 ou par e-mail à moiselemon60@gmail.com. Nous répondons dans un délai raisonnable."],
+      ["h", "Sécurité"],
+      ["p", "Nous prenons des mesures raisonnables pour protéger tes données : vérification des paiements côté serveur, protection anti-robot, accès gérant par mot de passe. Aucun service en ligne n'est sûr à 100 % : garde ton mot de passe secret."],
+    ],
+  },
+  terms: {
+    title: "Conditions générales d'utilisation",
+    blocks: [
+      ["p", "En créant un compte MTE Registre, tu acceptes les conditions suivantes."],
+      ["h", "1. Le service"],
+      ["p", "MTE Registre est une application de gestion de commerce (ventes, stock, dépenses, rapports) proposée par abonnement par Moïse Tech & Énergie, Lomé (Togo)."],
+      ["h", "2. Accès et compte"],
+      ["ul", ["L'inscription est réservée aux personnes de 18 ans et plus.", "Les informations données doivent être exactes.", "Le gérant choisit son mot de passe et en est responsable. Il ne doit pas le partager.", "Le code du commerce permet de rejoindre ton commerce : ne le donne qu'aux personnes de confiance."]],
+      ["h", "3. Abonnement et paiement"],
+      ["table", [["Formule", "Durée", "Prix (FCFA)"], ["Mensuelle", "1 mois", "5 000"], ["Trimestrielle", "3 mois", "15 000"], ["Semestrielle", "6 mois", "30 000"], ["Annuelle", "12 mois", "60 000"]]],
+      ["p", "L'abonnement est payé d'avance, en ligne, et activé dès la confirmation du paiement. Il n'est pas renouvelé automatiquement : tu choisis de le renouveler. Aucun remboursement n'est accordé après l'activation, sauf défaut du service de notre part."],
+      ["h", "4. Fin de l'abonnement"],
+      ["p", "Quand l'abonnement se termine sans renouvellement, l'accès au commerce est suspendu. Tes données restent récupérables pendant 30 jours après la fin de l'abonnement : renouvelle-le pour retrouver l'accès. Tu peux faire une sauvegarde de tes données à tout moment dans Paramètres."],
+      ["h", "5. Ce que tu t'engages à faire"],
+      ["ul", ["Utiliser le service pour ton commerce, dans le respect de la loi.", "Ne pas tenter d'accéder aux données d'un autre commerce, ni de perturber le service.", "Ne pas publier, sur ta page publique, de contenu illégal ou qui ne t'appartient pas."]],
+      ["h", "6. Notre responsabilité"],
+      ["p", "Nous faisons le nécessaire pour que le service soit disponible et fiable, mais nous ne pouvons pas garantir qu'il fonctionne sans interruption. Les rapports et chiffres affichés dépendent de ce que tu enregistres : tu restes responsable de la gestion de ton commerce et de tes obligations fiscales et comptables. Nous ne sommes pas responsables des pertes découlant d'un mauvais usage, d'un mot de passe partagé ou d'une coupure de réseau."],
+      ["h", "7. Modification des conditions"],
+      ["p", "Nous pouvons modifier ces conditions ou les prix. Les changements de prix ne s'appliquent qu'aux nouveaux paiements, et nous t'informons des changements importants dans l'application."],
+      ["h", "8. Contact"],
+      ["p", "Pour toute question : WhatsApp 71 67 02 58 ou moiselemon60@gmail.com."],
+    ],
+  },
+};
+function LegalModal({ doc, onClose }) {
+  const d = LEGAL_DOCS[doc];
+  if (!d) return null;
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center" style={{ background: "#00000099" }} onClick={onClose} role="dialog" aria-modal="true" aria-label={d.title}>
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl" style={{ background: "#FFFFFF", border: "1px solid #DCD5C6" }}>
+        <div className="flex items-center justify-between px-4 pt-3 pb-2" style={{ borderBottom: "1px solid #DCD5C6" }}>
+          <h2 className="text-base" style={{ fontFamily: "'Carlito', sans-serif", color: "#1B1F1C" }}>{d.title}</h2>
+          <button type="button" onClick={onClose} aria-label="Fermer" className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center" style={{ color: "#1B1F1C" }}><X size={20} /></button>
+        </div>
+        <div className="overflow-y-auto px-4 py-3 space-y-3 text-sm" style={{ color: "#1B1F1C", lineHeight: 1.5 }}>
+          {d.blocks.map(([t, v], i) => t === "h" ? <h3 key={i} className="pt-2 font-semibold">{v}</h3>
+            : t === "p" ? <p key={i}>{v}</p>
+            : t === "ul" ? <ul key={i} className="list-disc pl-5 space-y-1">{v.map((x, j) => <li key={j}>{x}</li>)}</ul>
+            : <table key={i} className="w-full text-left"><tbody>{v.map((r, ri) => <tr key={ri} style={{ borderBottom: "1px solid #DCD5C6" }}>{r.map((c, ci) => ri === 0 ? <th key={ci} className="py-1.5 pr-2 font-semibold">{c}</th> : <td key={ci} className="py-1.5 pr-2">{c}</td>)}</tr>)}</tbody></table>)}
+          <p className="text-xs pt-2" style={{ color: "#6B6558" }}>Dernière mise à jour : 28 novembre 2026.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Menu des paramètres (style liste à icônes) ---------- */
 const SETTINGS_TITLES = { shop: "Informations du commerce", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos" };
-function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onEndService, onLogout, onLeaveShop }) {
+function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onLegal, onEndService, onLogout, onLeaveShop }) {
   const Row = ({ icon: Icon, label, onClick, danger, href }) => {
     const inner = (
       <>
@@ -4054,6 +4128,8 @@ function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onE
       )}
       <Row icon={HelpCircle} label="Aide et support" href={`https://wa.me/22871670258?text=${encodeURIComponent("Bonjour, j'ai besoin d'aide avec MTE Registre.")}`} />
       <Row icon={Info} label={SETTINGS_TITLES.about} onClick={() => onOpen("about")} />
+      <Row icon={Lock} label="Confidentialité" onClick={() => onLegal("privacy")} />
+      <Row icon={ClipboardList} label="Conditions générales" onClick={() => onLegal("terms")} />
       <Sep />
       {isAdmin && onLeaveShop && <Row icon={Repeat} label="Changer de commerce" onClick={onLeaveShop} />}
       <Row icon={LogOut} label="Déconnexion" onClick={onLogout} danger />
@@ -4105,6 +4181,7 @@ function ChangeGerantPassword({ shopId, adminPin, setAdminPin }) {
 
 function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRestore, onUpdatePerson, depots, onSaveDepots, onRenameDepot, categories, onSaveCategories, onRenameCategory, businessType, setBusinessType, isAdmin, currentUser, onLogout, sellers, onAddSeller, onRemoveSeller, onRenameSeller, onUpdateCommission, onUpdateSellerHourlyRate, onAddSellerLoan, onRepaySellerLoan, cashiers, onAddCashier, onRemoveCashier, onRenameCashier, onUpdateCashierHourlyRate, onAddCashierLoan, onRepayCashierLoan, onReset, hours, setHours, shopLocation, setShopLocation, shopLogoUrl, setShopLogoUrl, shopId, shopName, setShopName, onLeaveShop, sales, products, expenses, gerantEmail, setGerantEmail, alertPhones, setAlertPhones, loyaltyRate, setLoyaltyRate, receiptFormat, setReceiptFormat, shopChannel, setShopChannel, publicSlug, setPublicSlug, publicPhone, setPublicPhone, adminPin, setAdminPin, purchases, onAddPurchase, onDeletePurchase, closures, onAddClosure, clients, onEndService }) {
   const [page, setPage] = useState(null);
+  const [legalDoc, setLegalDoc] = useState(null);
   useEffect(() => { try { window.scrollTo(0, 0); } catch (e) {} }, [page]);
   const [confirming, setConfirming] = useState(false);
   const [newName, setNewName] = useState("");
@@ -4194,7 +4271,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
   return (
     <div className="space-y-6">
       {page === null ? (
-        <SettingsMenu isAdmin={isAdmin} shopName={shopName} shopLogoUrl={shopLogoUrl} currentUser={currentUser} onOpen={setPage} onEndService={onEndService} onLogout={onLogout} onLeaveShop={onLeaveShop} />
+        <SettingsMenu isAdmin={isAdmin} shopName={shopName} shopLogoUrl={shopLogoUrl} currentUser={currentUser} onOpen={setPage} onLegal={setLegalDoc} onEndService={onEndService} onLogout={onLogout} onLeaveShop={onLeaveShop} />
       ) : (
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => setPage(null)} aria-label="Retour aux paramètres" className="w-11 h-11 -ml-2 rounded-full flex items-center justify-center" style={{ color: "#1B1F1C" }}><ArrowLeft size={20} /></button>
@@ -4898,6 +4975,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       </div>
       )}
 
+      {legalDoc && <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />}
       {reportPeriod && (
         <DailyReportModal sales={sales} products={products} expenses={expenses} purchases={purchases} sellers={sellers} period={reportPeriod} gerantEmail={gerantEmail} alertPhones={alertPhones} onClose={() => setReportPeriod(null)} />
       )}
