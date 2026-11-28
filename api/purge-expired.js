@@ -29,9 +29,42 @@ export default async function handler(req, res) {
     const reg = (await r.json())[0]?.value;
     if (!Array.isArray(reg) || reg.length === 0) return res.status(200).json({ skipped: "registre illisible ou vide" });
 
+    const APP = (process.env.APP_URL || "https://mte-registre.vercel.app").replace(/\/$/, "");
+    const fr = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    const endOf = (s) => new Date(new Date(s.subscriptionUntil).getTime() + graceDays * 86400000);
+
+    // 1) Avertissement : 7 jours avant la suppression, une seule fois par commerce.
+    const warnFrom = Date.now() - graceDays * 86400000, warnTo = Date.now() - (graceDays - 7) * 86400000;
+    const toWarn = reg.filter((s) => s && validCode(s.code) && !keep.has(s.code) && !s.purgeWarnedAt && s.subscriptionUntil && new Date(s.subscriptionUntil).getTime() >= warnFrom && new Date(s.subscriptionUntil).getTime() < warnTo).slice(0, 10);
+    if (toWarn.length) {
+      const lines = [];
+      for (const s of toWarn) {
+        let prof = null;
+        try { prof = (await (await must(await rest(`user_profiles?shop_id=eq.${encodeURIComponent(s.code)}&select=first_name,phone,email&limit=1`))).json())[0] || null; } catch (e) {}
+        const first = prof?.first_name || "";
+        const msg = `Bonjour ${first}, l'abonnement de votre commerce MTE Registre est terminé. Vos données seront supprimées le ${fr(endOf(s))}. Pour les garder, renouvelez votre abonnement sur ${APP} .`;
+        const digits = String(prof?.phone || "").replace(/\D/g, "");
+        lines.push(`• ${s.name || s.code} (${s.code}) — suppression le ${fr(endOf(s))}${digits ? `\n  https://wa.me/${digits}?text=${encodeURIComponent(msg)}` : "\n  (pas de numéro)"}`);
+        const KEY = process.env.RESEND_API_KEY;
+        if (KEY && prof?.email) {
+          try {
+            await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: process.env.RESEND_FROM || "MTE Registre <onboarding@resend.dev>", to: [prof.email], subject: "Ton abonnement MTE Registre est terminé", html: `<div style="font-family:Arial,sans-serif;max-width:480px"><p>${msg.replace(/[<>&"]/g, "")}</p><p><a href="${APP}">Renouveler mon abonnement</a></p></div>` }) });
+          } catch (e) {}
+        }
+      }
+      await telegram(`⏳ MTE Registre — ${toWarn.length} commerce(s) à prévenir : leurs données seront supprimées dans 7 jours. Touche le lien pour envoyer le message WhatsApp :\n${lines.join("\n")}`);
+      const r0 = await must(await rest(`kv_store?key=eq.${encodeURIComponent(REGISTRY_KEY)}&select=value`));
+      const cur0 = (await r0.json())[0]?.value;
+      if (Array.isArray(cur0)) {
+        const w = new Set(toWarn.map((x) => x.code));
+        await must(await rest("kv_store", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ key: REGISTRY_KEY, value: cur0.map((x) => (w.has(x.code) ? { ...x, purgeWarnedAt: new Date().toISOString() } : x)), updated_at: new Date().toISOString() }) }));
+      }
+    }
+
+    // 2) Suppression.
     const limit = Date.now() - graceDays * 86400000;
     const due = reg.filter((s) => s && validCode(s.code) && !keep.has(s.code) && s.subscriptionUntil && new Date(s.subscriptionUntil).getTime() < limit);
-    if (!due.length) return res.status(200).json({ live, due: 0 });
+    if (!due.length) return res.status(200).json({ live, due: 0, warned: toWarn.length });
     const batch = due.slice(0, MAX_PER_RUN);
 
     if (!live) {

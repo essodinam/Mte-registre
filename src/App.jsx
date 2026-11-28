@@ -5262,6 +5262,7 @@ function AppInner() {
   const [shopId, setShopId] = useState(null);
   const [shopIdLoaded, setShopIdLoaded] = useState(false);
   const [subBlocked, setSubBlocked] = useState(false);
+  const [subEnd, setSubEnd] = useState(null);
 
   // Vérifie le statut d'abonnement du commerce : bloque intégralement l'accès
   // (y compris la connexion) dès que la période d'essai ou l'abonnement est expiré,
@@ -5276,6 +5277,7 @@ function AppInner() {
         const list = res ? JSON.parse(res.value) : [];
         const entry = list.find((s) => s.code === shopId);
         if (cancelled) return;
+        setSubEnd(entry?.subscriptionUntil || null);
         if (!entry?.subscriptionUntil) {
           setSubBlocked(true);
         } else {
@@ -6485,8 +6487,8 @@ function AppInner() {
       </header>
 
       {subBlocked && (
-        <div className="px-4 py-2.5 text-xs text-center" style={{ background: "#DC4C3C", color: "#F0ECE3" }}>
-          ⚠️ Abonnement expiré — accès en lecture seule. Contactez Moïse Tech Énergie pour réactiver le compte.
+        <div className="px-4 py-2.5 text-xs text-center" style={{ background: "#B3321F", color: "#F0ECE3" }}>
+          ⚠️ Abonnement expiré — accès en lecture seule.{subEnd ? ` Tes données seront supprimées le ${new Date(new Date(subEnd).getTime() + 30 * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })} si tu ne renouvelles pas.` : ""} Contacte Moïse Tech & Énergie pour réactiver le compte.
         </div>
       )}
 
