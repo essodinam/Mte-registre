@@ -3,7 +3,7 @@
  * Application de gestion de stock et de ventes.
  */
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { Plus, Minus, Trash2, Package, ShoppingCart, History, Settings, AlertTriangle, X, Check, Lock, LogOut, ClipboardList, WifiOff, RefreshCw, UserPlus, User, Clock, PenTool, Camera, Receipt, Wrench, Wine, ShoppingBag, Hammer, Users, Phone, Banknote, Smartphone, CreditCard, Globe, Loader2, ScanLine, Star, CalendarClock, Repeat, Sparkles, Send, ArrowLeft, BarChart3 } from "lucide-react";
+import { Plus, Minus, Trash2, Package, ShoppingCart, History, Settings, AlertTriangle, X, Check, Lock, LogOut, ClipboardList, WifiOff, RefreshCw, UserPlus, User, Clock, PenTool, Camera, Receipt, Wrench, Wine, ShoppingBag, Hammer, Users, Phone, Banknote, Smartphone, CreditCard, Globe, Loader2, ScanLine, Star, CalendarClock, Repeat, Sparkles, Send, ArrowLeft, BarChart3, ChevronRight, Store, Bell, ShieldCheck, HelpCircle, Info } from "lucide-react";
 import { storage } from "./storage.js";
 
 /* ---------- Design tokens ----------
@@ -4006,6 +4006,61 @@ function PublicPageCard({ shopId, shopName, publicSlug, setPublicSlug, publicPho
   );
 }
 
+/* ---------- Menu des paramètres (style liste à icônes) ---------- */
+const SETTINGS_TITLES = { shop: "Informations du commerce", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos" };
+function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onEndService, onLogout, onLeaveShop }) {
+  const Row = ({ icon: Icon, label, onClick, danger, href }) => {
+    const inner = (
+      <>
+        <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: danger ? "#B3321F14" : "#F0ECE3", color: danger ? "#B3321F" : "#1B1F1C" }}><Icon size={20} /></span>
+        <span className="flex-1 text-left text-base" style={{ color: danger ? "#B3321F" : "#1B1F1C" }}>{label}</span>
+        {!danger && <ChevronRight size={18} style={{ color: "#6B6558" }} />}
+      </>
+    );
+    const cls = "w-full min-h-[56px] flex items-center gap-4 px-1";
+    return href
+      ? <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>{inner}</a>
+      : <button type="button" onClick={onClick} className={cls}>{inner}</button>;
+  };
+  const Sep = () => <div className="my-2" style={{ borderTop: "1px solid #DCD5C6" }} />;
+  const initial = (shopName || "M").trim().charAt(0).toUpperCase();
+  const roleLabel = currentUser?.role === "gerant" ? "Gérant" : currentUser?.role === "vendeur" ? "Vendeur" : currentUser?.role ? "Caissier" : "";
+  return (
+    <div>
+      <div className="flex items-center gap-4 py-2">
+        {shopLogoUrl
+          ? <img src={shopLogoUrl} alt="" className="w-16 h-16 rounded-full object-cover shrink-0" style={{ border: "1px solid #DCD5C6" }} />
+          : <span className="w-16 h-16 rounded-full flex items-center justify-center text-2xl shrink-0" style={{ background: "#1B1F1C", color: "#F0ECE3", fontFamily: "'Carlito', sans-serif" }}>{initial}</span>}
+        <div className="min-w-0">
+          <div className="text-lg truncate" style={{ fontFamily: "'Carlito', sans-serif", color: "#1B1F1C" }}>{shopName || "Mon commerce"}</div>
+          <div className="text-sm truncate" style={{ color: "#6B6558" }}>{currentUser?.name}{roleLabel ? ` · ${roleLabel}` : ""}</div>
+        </div>
+      </div>
+      {onEndService && (
+        <button onClick={onEndService} className="w-full min-h-[48px] rounded-xl text-sm flex items-center justify-center gap-2 mt-1" style={{ background: "#C08A3E1A", color: "#7A5C22", border: "1px solid #C08A3E66" }}><PenTool size={16} /> Terminer le service</button>
+      )}
+      <Sep />
+      {isAdmin && (
+        <>
+          <Row icon={Store} label={SETTINGS_TITLES.shop} onClick={() => onOpen("shop")} />
+          <Row icon={BarChart3} label={SETTINGS_TITLES.business} onClick={() => onOpen("business")} />
+          <Row icon={Users} label={SETTINGS_TITLES.team} onClick={() => onOpen("team")} />
+          <Sep />
+          <Row icon={Globe} label={SETTINGS_TITLES.online} onClick={() => onOpen("online")} />
+          <Row icon={Bell} label={SETTINGS_TITLES.alerts} onClick={() => onOpen("alerts")} />
+          <Row icon={ShieldCheck} label={SETTINGS_TITLES.security} onClick={() => onOpen("security")} />
+          <Sep />
+        </>
+      )}
+      <Row icon={HelpCircle} label="Aide et support" href={`https://wa.me/22871670258?text=${encodeURIComponent("Bonjour, j'ai besoin d'aide avec MTE Registre.")}`} />
+      <Row icon={Info} label={SETTINGS_TITLES.about} onClick={() => onOpen("about")} />
+      <Sep />
+      {isAdmin && onLeaveShop && <Row icon={Repeat} label="Changer de commerce" onClick={onLeaveShop} />}
+      <Row icon={LogOut} label="Déconnexion" onClick={onLogout} danger />
+    </div>
+  );
+}
+
 function ChangeGerantPassword({ shopId, adminPin, setAdminPin }) {
   const [cur, setCur] = useState("");
   const [n1, setN1] = useState("");
@@ -4049,6 +4104,8 @@ function ChangeGerantPassword({ shopId, adminPin, setAdminPin }) {
 }
 
 function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRestore, onUpdatePerson, depots, onSaveDepots, onRenameDepot, categories, onSaveCategories, onRenameCategory, businessType, setBusinessType, isAdmin, currentUser, onLogout, sellers, onAddSeller, onRemoveSeller, onRenameSeller, onUpdateCommission, onUpdateSellerHourlyRate, onAddSellerLoan, onRepaySellerLoan, cashiers, onAddCashier, onRemoveCashier, onRenameCashier, onUpdateCashierHourlyRate, onAddCashierLoan, onRepayCashierLoan, onReset, hours, setHours, shopLocation, setShopLocation, shopLogoUrl, setShopLogoUrl, shopId, shopName, setShopName, onLeaveShop, sales, products, expenses, gerantEmail, setGerantEmail, alertPhones, setAlertPhones, loyaltyRate, setLoyaltyRate, receiptFormat, setReceiptFormat, shopChannel, setShopChannel, publicSlug, setPublicSlug, publicPhone, setPublicPhone, adminPin, setAdminPin, purchases, onAddPurchase, onDeletePurchase, closures, onAddClosure, clients, onEndService }) {
+  const [page, setPage] = useState(null);
+  useEffect(() => { try { window.scrollTo(0, 0); } catch (e) {} }, [page]);
   const [confirming, setConfirming] = useState(false);
   const [newName, setNewName] = useState("");
   const [newCommission, setNewCommission] = useState("");
@@ -4136,23 +4193,16 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#F0ECE3", border: "1px solid #DCD5C6" }}>
-        <div className="flex items-center gap-2 text-sm" style={{ color: "#1B1F1C" }}>
-          <User size={16} style={{ color: "#C08A3E" }} />
-          Connecté en tant que <span style={{ fontFamily: "'Carlito', sans-serif" }}>{currentUser?.name}</span>
-        </div>
+      {page === null ? (
+        <SettingsMenu isAdmin={isAdmin} shopName={shopName} shopLogoUrl={shopLogoUrl} currentUser={currentUser} onOpen={setPage} onEndService={onEndService} onLogout={onLogout} onLeaveShop={onLeaveShop} />
+      ) : (
         <div className="flex items-center gap-2">
-          {onEndService && (
-            <button onClick={onEndService} className="text-xs px-3 py-1.5 rounded-md flex items-center gap-1" style={{ background: "#C08A3E1A", color: "#C08A3E" }}>
-              <PenTool size={12} /> Terminer le service
-            </button>
-          )}
-          <button onClick={onLogout} className="text-xs px-3 py-1.5 rounded-md flex items-center gap-1" style={{ background: "#DCD5C6", color: "#1B1F1C" }}>
-            <LogOut size={12} /> Changer
-          </button>
+          <button type="button" onClick={() => setPage(null)} aria-label="Retour aux paramètres" className="w-11 h-11 -ml-2 rounded-full flex items-center justify-center" style={{ color: "#1B1F1C" }}><ArrowLeft size={20} /></button>
+          <h2 className="text-lg" style={{ fontFamily: "'Carlito', sans-serif", color: "#1B1F1C" }}>{SETTINGS_TITLES[page]}</h2>
         </div>
-      </div>
+      )}
 
+      {page === "business" && (<>
       {isAdmin && (
         <div>
           <p className="text-xs uppercase tracking-wide mb-2 px-1" style={{ color: "#16A34A" }}>Rapports</p>
@@ -4170,7 +4220,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </div>
         </div>
       )}
+      </>)}
 
+      {page === "shop" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Code de ce commerce</div>
@@ -4180,7 +4232,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           <p className="text-[10px] mt-1.5" style={{ color: "#6B6558" }}>Donne ce code à tes employés ou utilise-le sur un autre appareil pour rejoindre ce même registre.</p>
         </div>
       )}
+      </>)}
 
+      {page === "shop" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Nom du commerce</div>
@@ -4194,7 +4248,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           <p className="text-[10px] mt-1.5" style={{ color: "#6B6558" }}>Ce nom apparaîtra en haut des tickets de caisse imprimés.</p>
         </div>
       )}
+      </>)}
 
+      {page === "shop" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Logo du commerce</div>
@@ -4222,11 +4278,19 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </div>
         </div>
       )}
+      </>)}
 
+      {page === "shop" && (<>
       {isAdmin && <CategoryManager categories={categories} products={products} onSave={onSaveCategories} onRename={onRenameCategory} />}
+      </>)}
+      {page === "security" && (<>
       {isAdmin && <SafetyPanel lockMinutes={lockMinutes} setLockMinutes={setLockMinutes} backupInfo={backupInfo} onBackup={onBackup} onRestore={onRestore} />}
+      </>)}
+      {page === "shop" && (<>
       {isAdmin && <CategoryManager categories={depots} products={products} onSave={onSaveDepots} onRename={onRenameDepot} title="Dépôts / magasins" hint="Indique où se trouve chaque article (ex. Magasin principal, Dépôt 2). Tu peux filtrer le stock par dépôt." placeholder="Nouveau dépôt…" field="depot" noun="dépôt" />}
+      </>)}
 
+      {page === "shop" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{ color: "#16A34A" }}>
@@ -4256,7 +4320,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </div>
         </div>
       )}
+      </>)}
 
+      {page === "alerts" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Numéros WhatsApp d'alerte (jusqu'à 3)</div>
@@ -4297,7 +4363,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </div>
         </div>
       )}
+      </>)}
 
+      {page === "alerts" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{ color: "#16A34A" }}>
@@ -4328,7 +4396,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </div>
         </div>
       )}
+      </>)}
 
+      {page === "business" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Fidélité client</div>
@@ -4351,7 +4421,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </div>
         </div>
       )}
+      </>)}
 
+      {page === "business" && (<>
       {isAdmin && (() => {
         const allReviews = (clients || []).flatMap((c) => c.reviews || []);
         if (allReviews.length === 0) return null;
@@ -4366,11 +4438,17 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </div>
         );
       })()}
+      </>)}
 
+      {page === "security" && (<>
       {isAdmin && <ChangeGerantPassword shopId={shopId} adminPin={adminPin} setAdminPin={setAdminPin} />}
+      </>)}
 
+      {page === "online" && (<>
       {isAdmin && <PublicPageCard shopId={shopId} shopName={shopName} publicSlug={publicSlug} setPublicSlug={setPublicSlug} publicPhone={publicPhone} setPublicPhone={setPublicPhone} snapshotInput={{ shopName, shopLogoUrl, shopChannel, hours, shopLocation, products }} />}
+      </>)}
 
+      {page === "online" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Chaîne WhatsApp du commerce</div>
@@ -4389,7 +4467,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </div>
         </div>
       )}
+      </>)}
 
+      {page === "business" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Format du ticket imprimé</div>
@@ -4408,7 +4488,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           <p className="text-[10px] mt-1.5" style={{ color: "#6B6558" }}>Choisis le format de ta bobine d'imprimante thermique, ou "A4 / normal" pour une imprimante classique.</p>
         </div>
       )}
+      </>)}
 
+      {page === "shop" && (<>
       <div>
         <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Type de commerce</div>
         <div className="grid grid-cols-2 gap-2">
@@ -4425,7 +4507,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           ))}
         </div>
       </div>
+      </>)}
 
+      {page === "shop" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Heures d'ouverture</div>
@@ -4453,7 +4537,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </div>
         </div>
       )}
+      </>)}
 
+      {page === "team" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Accès vendeurs</div>
@@ -4564,7 +4650,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           <p className="text-[10px] mt-1.5" style={{ color: "#6B6558" }}>Le pourcentage définit la commission de ce vendeur sur ses propres ventes. Le taux horaire (optionnel) est multiplié par les heures travaillées (calculées depuis l'Agenda) pour le salaire fixe. Les deux sont utilisés dans l'onglet Paie.</p>
         </div>
       )}
+      </>)}
 
+      {page === "team" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Espace caisse</div>
@@ -4655,7 +4743,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           <p className="text-[10px] mt-1.5" style={{ color: "#6B6558" }}>Le caissier peut valider les ventes et imprimer les tickets ; son nom apparaît sur chaque ticket.</p>
         </div>
       )}
+      </>)}
 
+      {page === "business" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Achats & fournisseurs</div>
@@ -4664,7 +4754,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </button>
         </div>
       )}
+      </>)}
 
+      {page === "business" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Caisse</div>
@@ -4673,7 +4765,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </button>
         </div>
       )}
+      </>)}
 
+      {page === "business" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Devis</div>
@@ -4682,7 +4776,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </button>
         </div>
       )}
+      </>)}
 
+      {page === "alerts" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Alertes WhatsApp</div>
@@ -4745,7 +4841,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </div>
         </div>
       )}
+      </>)}
 
+      {page === "security" && (<>
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Sauvegarde</div>
@@ -4768,7 +4866,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           <p className="text-[10px] mt-1.5" style={{ color: "#6B6558" }}>Télécharge un fichier de sauvegarde complet de ce commerce (produits, ventes, dépenses, achats, clôtures).</p>
         </div>
       )}
+      </>)}
 
+      {page === "security" && (<>
       {isAdmin && (
         <div>
           {!confirming ? (
@@ -4784,18 +4884,19 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           )}
         </div>
       )}
+      </>)}
 
-      {isAdmin && (
-        <button onClick={onLeaveShop} className="text-sm flex items-center gap-2" style={{ color: "#6B6558" }}>
-          <LogOut size={14} /> Changer de commerce
-        </button>
-      )}
 
+      {page === "about" && (<>
+      <div className="rounded-lg p-3 text-sm space-y-1" style={{ background: "#F0ECE3", border: "1px solid #DCD5C6", color: "#1B1F1C" }}><div style={{ fontFamily: "'Carlito', sans-serif" }}>MTE Registre</div><div style={{ color: "#6B6558" }}>Version {APP_VERSION}</div><div style={{ color: "#6B6558" }}>Un produit de Moïse Tech & Énergie, Lomé (Togo).</div></div>
       <p className="text-xs" style={{ color: "#6B6558" }}>Le stock et l'historique sont partagés entre tous les appareils. Chaque vente enregistrée garde la trace du vendeur qui l'a faite.</p>
+      </>)}
 
+      {page === null && (
       <div className="pt-2 flex flex-col items-center gap-2">
         <Logo size={28} />
       </div>
+      )}
 
       {reportPeriod && (
         <DailyReportModal sales={sales} products={products} expenses={expenses} purchases={purchases} sellers={sellers} period={reportPeriod} gerantEmail={gerantEmail} alertPhones={alertPhones} onClose={() => setReportPeriod(null)} />
