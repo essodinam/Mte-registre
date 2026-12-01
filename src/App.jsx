@@ -2109,19 +2109,36 @@ const MOMO_TYPES = [
   { id: "transfert", label: "Transfert", sign: -1 },
   { id: "recharge", label: "Recharge float", sign: 1 },
 ];
+// Frais de retrait payés par le client (grilles publiques des opérateurs, à vérifier ; modifiables en cas de changement).
+// Format : [plafond de la tranche, frais]. Au-delà de 100 000 F, la valeur basse de la fourchette publiée est retenue.
+const MOMO_WITHDRAW_FEES = {
+  moov: [[500, 50], [1000, 75], [5000, 100], [15000, 280], [20000, 320], [50000, 600], [100000, 1000], [200000, 3169], [300000, 3729], [500000, 4195], [850000, 4381], [1000000, 4568], [1500000, 5407], [2000000, 8110]],
+  mixx: [[500, 50], [5000, 100], [20000, 300], [50000, 600], [100000, 1000], [200000, 3100], [300000, 3700], [500000, 4200], [850000, 4400], [900000, 4600], [950000, 4900], [1000000, 5100]],
+};
+const momoClientFee = (op, type, amount) => {
+  if (type !== "retrait") return 0;
+  const row = (MOMO_WITHDRAW_FEES[op] || []).find(([max]) => amount <= max);
+  return row ? row[1] : 0;
+};
+// Commission de l'agent : retrait = % des frais du client ; dépôt / transfert = % du montant. Taux réglés une fois par le gérant.
+const momoCommission = (rates, op, type, amount) => {
+  const r = Number(rates?.[op]?.[type]) || 0;
+  if (!(amount > 0) || r <= 0 || type === "recharge") return 0;
+  const base = type === "retrait" ? momoClientFee(op, type, amount) : amount;
+  return Math.round((base * r) / 100);
+};
 const momoOp = (id) => MOMO_OPS.find((o) => o.id === id) || MOMO_OPS[0];
 const momoType = (id) => MOMO_TYPES.find((t) => t.id === id) || MOMO_TYPES[0];
 const momoBalance = (floats, txs, op) =>
   (Number(floats?.[op]) || 0) + (txs || []).filter((t) => t.op === op).reduce((s, t) => s + momoType(t.type).sign * (Number(t.amount) || 0), 0);
 
-function MomoTab({ txs, setTxs, floats, setFloats, isAdmin, sellerName }) {
+function MomoTab({ txs, setTxs, floats, setFloats, rates, setRates, isAdmin, sellerName }) {
   const input = "w-full mt-1 px-3 py-2.5 rounded-md text-base outline-none";
   const inStyle = { background: "#F0ECE3", border: "1px solid #DCD5C6", color: "#1B1F1C" };
   const [view, setView] = useState("new"); // new | list
   const [op, setOp] = useState("moov");
   const [type, setType] = useState("depot");
   const [amount, setAmount] = useState("");
-  const [fee, setFee] = useState("");
   const [phone, setPhone] = useState("");
   const [phone2, setPhone2] = useState("");
   const [err, setErr] = useState("");
@@ -2136,9 +2153,12 @@ function MomoTab({ txs, setTxs, floats, setFloats, isAdmin, sellerName }) {
   const dayFees = list.filter((t) => dayOf(t) === day && t.type !== "recharge").reduce((s, t) => s + (Number(t.fee) || 0), 0);
   const dayCount = list.filter((t) => dayOf(t) === day && t.type !== "recharge").length;
 
+  const a0 = parseFloat(String(amount).replace(/\s/g, "").replace(",", ".")) || 0;
+  const clientFee = momoClientFee(op, type, a0);
+  const f0 = momoCommission(rates, op, type, a0);
   const save = () => {
-    const a = parseFloat(String(amount).replace(/\s/g, "").replace(",", "."));
-    const f = parseFloat(String(fee).replace(/\s/g, "").replace(",", ".")) || 0;
+    const a = a0;
+    const f = f0;
     if (!(a > 0)) return setErr("Entre un montant supérieur à 0.");
     if (type !== "recharge") {
       const digits = phone.replace(/\D/g, "");
@@ -2147,8 +2167,8 @@ function MomoTab({ txs, setTxs, floats, setFloats, isAdmin, sellerName }) {
     }
     if (f < 0) return setErr("La commission ne peut pas être négative.");
     if (momoType(type).sign < 0 && a > momoBalance(floats, list, op) && !window.confirm(`Le float ${momoOp(op).label} est de ${fmt(momoBalance(floats, list, op))} FCFA, moins que ce montant. Enregistrer quand même ?`)) return;
-    setTxs((prev) => [...(prev || []), { id: uid(), op, type, amount: a, fee: type === "recharge" ? 0 : f, phone: phone.replace(/\D/g, ""), by: sellerName || "", date: Date.now() }]);
-    setAmount(""); setFee(""); setPhone(""); setPhone2(""); setErr("");
+    setTxs((prev) => [...(prev || []), { id: uid(), op, type, amount: a, fee: type === "recharge" ? 0 : f, clientFee: type === "retrait" ? clientFee : 0, phone: phone.replace(/\D/g, ""), by: sellerName || "", date: Date.now() }]);
+    setAmount(""); setPhone(""); setPhone2(""); setErr("");
   };
 
   return (
@@ -2219,10 +2239,13 @@ function MomoTab({ txs, setTxs, floats, setFloats, isAdmin, sellerName }) {
                 <input inputMode="tel" value={phone2} onChange={(e) => setPhone2(e.target.value)} placeholder="Même numéro" className={input} style={inStyle} />
               </div>
             )}
-            <div>
-              <label className="text-xs" style={{ color: "#6B6558" }}>Ta commission / frais encaissés (FCFA)</label>
-              <input inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="0" className={input} style={inStyle} />
-            </div>
+            {a0 > 0 && (
+              <div className="rounded-md p-3 text-sm space-y-1" style={{ background: "#F0ECE3", border: "1px solid #DCD5C6" }}>
+                {type === "retrait" && <div className="flex justify-between"><span style={{ color: "#6B6558" }}>Frais payés par le client</span><span style={{ color: "#1B1F1C" }}>{fmt(clientFee)} FCFA</span></div>}
+                <div className="flex justify-between"><span style={{ color: "#6B6558" }}>Ta commission (automatique)</span><span style={{ color: "#16A34A", fontWeight: 600 }}>{fmt(f0)} FCFA</span></div>
+                {f0 === 0 && <p className="text-[11px]" style={{ color: "#6B6558" }}>Ton taux de commission n'est pas réglé{isAdmin ? " : ouvre « Taux de commission » plus bas." : " : demande au gérant."}</p>}
+              </div>
+            )}
           </>)}
           {err && <p className="text-xs" style={{ color: "#DC4C3C" }} role="alert">{err}</p>}
           <button onClick={save} className="w-full min-h-[44px] rounded-lg text-sm font-medium" style={{ background: "#C08A3E", color: "#F0ECE3" }}>Enregistrer</button>
@@ -2270,6 +2293,17 @@ function MomoTab({ txs, setTxs, floats, setFloats, isAdmin, sellerName }) {
               <div key={o.id}>
                 <label className="text-xs" style={{ color: o.color }}>{o.label} : float de départ (FCFA)</label>
                 <input inputMode="numeric" value={floats?.[o.id] ?? ""} onChange={(e) => setFloats((p) => ({ ...(p || {}), [o.id]: parseFloat(e.target.value.replace(/\s/g, "")) || 0 }))} className={input} style={inStyle} />
+              </div>
+            ))}
+            <p className="text-xs pt-1" style={{ color: "#6B6558" }}>Taux de commission : demande-les à ton opérateur (ils figurent dans ton contrat d'agent), puis entre-les une seule fois. Retrait : % des frais payés par le client. Dépôt et transfert : % du montant.</p>
+            {MOMO_OPS.map((o) => (
+              <div key={o.id + "r"} className="grid grid-cols-3 gap-2">
+                {[["retrait", "Retrait %"], ["depot", "Dépôt %"], ["transfert", "Transfert %"]].map(([k, lab]) => (
+                  <div key={k}>
+                    <label className="text-[11px]" style={{ color: o.color }}>{o.label.split(" ")[0]} · {lab}</label>
+                    <input inputMode="decimal" value={rates?.[o.id]?.[k] ?? ""} onChange={(e) => setRates((p) => ({ ...(p || {}), [o.id]: { ...((p || {})[o.id] || {}), [k]: parseFloat(e.target.value.replace(",", ".")) || 0 } }))} placeholder="0" className={input} style={inStyle} />
+                  </div>
+                ))}
               </div>
             ))}
             <div>
@@ -5638,6 +5672,7 @@ function AppInner() {
   const [publicPhone, setPublicPhone] = useShared(k("publicPhone"), "", pendingRef, bumpSync);
   const [momoEnabled, setMomoEnabled] = useShared(k("momoEnabled"), false, pendingRef, bumpSync);
   const [momoTx, setMomoTx] = useShared(k("momoTx"), [], pendingRef, bumpSync);
+  const [momoRates, setMomoRates] = useShared(k("momoRates"), {}, pendingRef, bumpSync);
   const [momoFloats, setMomoFloats] = useShared(k("momoFloats"), { moov: 0, mixx: 0 }, pendingRef, bumpSync);
   const lastPublicRef = useRef("");
   useEffect(() => {
@@ -6698,7 +6733,7 @@ function AppInner() {
         {tab === "clients" && <ClientsTab shopName={shopName} clients={clients} sales={sales} isAdmin={isAdmin} onAddClient={addClient} onUpdateClient={updateClient} onRemoveClient={removeClient} onRecordPayment={recordClientPayment} loyaltyRate={loyaltyRate} />}
         {tab === "chantiers" && <ChantiersTab jobs={jobs} setJobs={setJobs} isAdmin={isAdmin} shopName={shopName} />}
         {tab === "inventaire" && <InventaireTab products={products} isAdmin={canStock} onRequestGerant={() => { setCurrentUser(null); requestGerantLogin(); }} onValidateInventory={validateInventory} />}
-        {tab === "momo" && momoEnabled && <MomoTab txs={momoTx} setTxs={setMomoTx} floats={momoFloats} setFloats={setMomoFloats} isAdmin={isAdmin} sellerName={currentUser?.name} />}
+        {tab === "momo" && momoEnabled && <MomoTab txs={momoTx} setTxs={setMomoTx} floats={momoFloats} setFloats={setMomoFloats} rates={momoRates} setRates={setMomoRates} isAdmin={isAdmin} sellerName={currentUser?.name} />}
         {tab === "historique" && <HistoriqueTab sales={sales} />}
         {tab === "agenda" && <AgendaTab shifts={shifts} attempts={attempts} />}
         {tab === "paie" && (
