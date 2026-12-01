@@ -2098,6 +2098,191 @@ const JOB_STATUS = [
 const jobPaid = (j) => (j.deposits || []).reduce((s, d) => s + (Number(d.amount) || 0), 0);
 const jobLeft = (j) => Math.max(0, (Number(j.total) || 0) - jobPaid(j));
 
+/* ---------- Registre Mobile Money (enregistrement uniquement : aucun argent ne transite par l'application) ---------- */
+const MOMO_OPS = [
+  { id: "moov", label: "Moov Money", color: "#0B6BCB" },
+  { id: "mixx", label: "Mixx by Yas", color: "#E8590C" },
+];
+const MOMO_TYPES = [
+  { id: "depot", label: "Dépôt", sign: -1 },
+  { id: "retrait", label: "Retrait", sign: 1 },
+  { id: "transfert", label: "Transfert", sign: -1 },
+  { id: "recharge", label: "Recharge float", sign: 1 },
+];
+const momoOp = (id) => MOMO_OPS.find((o) => o.id === id) || MOMO_OPS[0];
+const momoType = (id) => MOMO_TYPES.find((t) => t.id === id) || MOMO_TYPES[0];
+const momoBalance = (floats, txs, op) =>
+  (Number(floats?.[op]) || 0) + (txs || []).filter((t) => t.op === op).reduce((s, t) => s + momoType(t.type).sign * (Number(t.amount) || 0), 0);
+
+function MomoTab({ txs, setTxs, floats, setFloats, isAdmin, sellerName }) {
+  const input = "w-full mt-1 px-3 py-2.5 rounded-md text-base outline-none";
+  const inStyle = { background: "#F0ECE3", border: "1px solid #DCD5C6", color: "#1B1F1C" };
+  const [view, setView] = useState("new"); // new | list
+  const [op, setOp] = useState("moov");
+  const [type, setType] = useState("depot");
+  const [amount, setAmount] = useState("");
+  const [fee, setFee] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phone2, setPhone2] = useState("");
+  const [err, setErr] = useState("");
+  const [fOp, setFOp] = useState("");
+  const [day, setDay] = useState(new Date().toISOString().slice(0, 10));
+  const [editFloat, setEditFloat] = useState(false);
+  const [lowLimit, setLowLimit] = useState(20000);
+
+  const list = txs || [];
+  const dayOf = (t) => new Date(t.date).toISOString().slice(0, 10);
+  const dayList = list.filter((t) => dayOf(t) === day && (!fOp || t.op === fOp)).sort((a, b) => b.date - a.date);
+  const dayFees = list.filter((t) => dayOf(t) === day && t.type !== "recharge").reduce((s, t) => s + (Number(t.fee) || 0), 0);
+  const dayCount = list.filter((t) => dayOf(t) === day && t.type !== "recharge").length;
+
+  const save = () => {
+    const a = parseFloat(String(amount).replace(/\s/g, "").replace(",", "."));
+    const f = parseFloat(String(fee).replace(/\s/g, "").replace(",", ".")) || 0;
+    if (!(a > 0)) return setErr("Entre un montant supérieur à 0.");
+    if (type !== "recharge") {
+      const digits = phone.replace(/\D/g, "");
+      if (digits.length < 8) return setErr("Entre le numéro du client (8 chiffres).");
+      if (type === "transfert" && phone2.replace(/\D/g, "") !== digits && phone2) return setErr("Les deux numéros ne sont pas identiques.");
+    }
+    if (f < 0) return setErr("La commission ne peut pas être négative.");
+    if (momoType(type).sign < 0 && a > momoBalance(floats, list, op) && !window.confirm(`Le float ${momoOp(op).label} est de ${fmt(momoBalance(floats, list, op))} FCFA, moins que ce montant. Enregistrer quand même ?`)) return;
+    setTxs((prev) => [...(prev || []), { id: uid(), op, type, amount: a, fee: type === "recharge" ? 0 : f, phone: phone.replace(/\D/g, ""), by: sellerName || "", date: Date.now() }]);
+    setAmount(""); setFee(""); setPhone(""); setPhone2(""); setErr("");
+  };
+
+  return (
+    <div className="space-y-4 pb-24">
+      <div>
+        <h3 className="text-lg" style={{ fontFamily: "'Carlito', sans-serif", color: "#1B1F1C" }}>Registre Mobile Money</h3>
+        <p className="text-xs" style={{ color: "#6B6558" }}>Tu notes ici les opérations faites sur ton téléphone. Aucun argent ne passe par l'application.</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        {MOMO_OPS.map((o) => {
+          const bal = momoBalance(floats, list, o.id);
+          const low = bal < lowLimit;
+          return (
+            <div key={o.id} className="rounded-lg p-3" style={{ background: "#FFFFFF", border: `1px solid ${low ? "#DC4C3C" : "#DCD5C6"}` }}>
+              <div className="text-xs font-semibold" style={{ color: o.color }}>{o.label}</div>
+              <div className="text-base font-semibold mt-1" style={{ color: low ? "#DC4C3C" : "#1B1F1C" }}>{fmt(bal)} FCFA</div>
+              <div className="text-[11px]" style={{ color: low ? "#DC4C3C" : "#6B6558" }}>{low ? "Float bas : à recharger" : "Float disponible"}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#FFFFFF", border: "1px solid #DCD5C6" }}>
+        <div>
+          <div className="text-xs" style={{ color: "#6B6558" }}>Commissions du {day === new Date().toISOString().slice(0, 10) ? "jour" : new Date(day).toLocaleDateString("fr-FR")}</div>
+          <div className="text-base font-semibold" style={{ color: "#16A34A" }}>{fmt(dayFees)} FCFA</div>
+        </div>
+        <div className="text-xs" style={{ color: "#6B6558" }}>{dayCount} opération{dayCount > 1 ? "s" : ""}</div>
+      </div>
+
+      <div className="flex gap-2">
+        {[["new", "Nouveau transfert"], ["list", "Mes transferts"]].map(([id, label]) => (
+          <button key={id} onClick={() => setView(id)} className="flex-1 min-h-[44px] rounded-lg text-sm" style={{ background: view === id ? "#1B1F1C" : "#F0ECE3", color: view === id ? "#EDE6D6" : "#6B6558", border: "1px solid #DCD5C6" }}>{label}</button>
+        ))}
+      </div>
+
+      {view === "new" && (
+        <div className="space-y-3 rounded-lg p-3" style={{ background: "#FFFFFF", border: "1px solid #DCD5C6" }}>
+          <div>
+            <label className="text-xs" style={{ color: "#6B6558" }}>Opérateur</label>
+            <div className="grid grid-cols-2 gap-2 mt-1">
+              {MOMO_OPS.map((o) => (
+                <button key={o.id} onClick={() => setOp(o.id)} className="min-h-[44px] rounded-md text-sm" style={{ background: op === o.id ? `${o.color}1F` : "#F0ECE3", color: op === o.id ? o.color : "#6B6558", border: `1px solid ${op === o.id ? o.color : "#DCD5C6"}` }}>{o.label}</button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="text-xs" style={{ color: "#6B6558" }}>Type d'opération</label>
+            <div className="grid grid-cols-2 gap-2 mt-1">
+              {MOMO_TYPES.map((t) => (
+                <button key={t.id} onClick={() => { setType(t.id); setErr(""); }} className="min-h-[44px] rounded-md text-sm" style={{ background: type === t.id ? "#C08A3E22" : "#F0ECE3", color: type === t.id ? "#C08A3E" : "#6B6558", border: `1px solid ${type === t.id ? "#C08A3E" : "#DCD5C6"}` }}>{t.label}</button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="text-xs" style={{ color: "#6B6558" }}>Montant (FCFA)</label>
+            <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" className={input} style={inStyle} />
+          </div>
+          {type !== "recharge" && (<>
+            <div>
+              <label className="text-xs" style={{ color: "#6B6558" }}>Numéro du client (+228)</label>
+              <input inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="90 00 00 00" className={input} style={inStyle} />
+            </div>
+            {type === "transfert" && (
+              <div>
+                <label className="text-xs" style={{ color: "#6B6558" }}>Confirme le numéro</label>
+                <input inputMode="tel" value={phone2} onChange={(e) => setPhone2(e.target.value)} placeholder="Même numéro" className={input} style={inStyle} />
+              </div>
+            )}
+            <div>
+              <label className="text-xs" style={{ color: "#6B6558" }}>Ta commission / frais encaissés (FCFA)</label>
+              <input inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="0" className={input} style={inStyle} />
+            </div>
+          </>)}
+          {err && <p className="text-xs" style={{ color: "#DC4C3C" }} role="alert">{err}</p>}
+          <button onClick={save} className="w-full min-h-[44px] rounded-lg text-sm font-medium" style={{ background: "#C08A3E", color: "#F0ECE3" }}>Enregistrer</button>
+        </div>
+      )}
+
+      {view === "list" && (
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="flex-1 px-3 py-2.5 rounded-md text-base outline-none" style={inStyle} />
+            <select value={fOp} onChange={(e) => setFOp(e.target.value)} className="px-3 py-2.5 rounded-md text-base outline-none" style={inStyle}>
+              <option value="">Tous</option>
+              {MOMO_OPS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+          </div>
+          {dayList.length === 0 ? (
+            <p className="text-sm text-center py-6" style={{ color: "#6B6558" }}>Aucune opération ce jour.</p>
+          ) : dayList.map((t) => (
+            <div key={t.id} className="rounded-lg p-3 flex items-start justify-between gap-2" style={{ background: "#FFFFFF", border: "1px solid #DCD5C6" }}>
+              <div className="min-w-0">
+                <div className="text-sm font-medium" style={{ color: momoOp(t.op).color }}>{momoOp(t.op).label} · {momoType(t.type).label}</div>
+                <div className="text-xs" style={{ color: "#6B6558" }}>
+                  {new Date(t.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                  {t.phone ? ` · +228 ${t.phone}` : ""}{t.by ? ` · ${t.by}` : ""}
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <div className="text-sm font-semibold" style={{ color: "#1B1F1C" }}>{fmt(t.amount)} FCFA</div>
+                {t.fee > 0 && <div className="text-[11px]" style={{ color: "#16A34A" }}>+{fmt(t.fee)} commission</div>}
+                {isAdmin && (
+                  <button aria-label="Supprimer l'opération" onClick={() => { if (window.confirm("Supprimer cette opération ? Le float sera recalculé.")) setTxs((p) => p.filter((x) => x.id !== t.id)); }} className="mt-1 p-2" style={{ color: "#DC4C3C" }}><Trash2 size={16} /></button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {isAdmin && (
+        <div className="rounded-lg p-3 space-y-2" style={{ background: "#FFFFFF", border: "1px solid #DCD5C6" }}>
+          <button onClick={() => setEditFloat((v) => !v)} className="w-full min-h-[44px] text-left text-sm" style={{ color: "#1B1F1C" }}>Float de départ et seuil d'alerte {editFloat ? "▲" : "▼"}</button>
+          {editFloat && (<>
+            <p className="text-xs" style={{ color: "#6B6558" }}>Le float de départ est l'argent électronique que tu as sur chaque compte au début. Les opérations le font ensuite monter ou descendre.</p>
+            {MOMO_OPS.map((o) => (
+              <div key={o.id}>
+                <label className="text-xs" style={{ color: o.color }}>{o.label} : float de départ (FCFA)</label>
+                <input inputMode="numeric" value={floats?.[o.id] ?? ""} onChange={(e) => setFloats((p) => ({ ...(p || {}), [o.id]: parseFloat(e.target.value.replace(/\s/g, "")) || 0 }))} className={input} style={inStyle} />
+              </div>
+            ))}
+            <div>
+              <label className="text-xs" style={{ color: "#6B6558" }}>Alerter quand un float est sous (FCFA)</label>
+              <input inputMode="numeric" value={lowLimit} onChange={(e) => setLowLimit(parseFloat(e.target.value) || 0)} className={input} style={inStyle} />
+            </div>
+          </>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ChantiersTab({ jobs, setJobs, isAdmin, shopName }) {
   const [filter, setFilter] = useState("");
   const [editing, setEditing] = useState(null); // chantier en cours d'édition (objet) ou null
@@ -4179,7 +4364,7 @@ function ChangeGerantPassword({ shopId, adminPin, setAdminPin }) {
   );
 }
 
-function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRestore, onUpdatePerson, depots, onSaveDepots, onRenameDepot, categories, onSaveCategories, onRenameCategory, businessType, setBusinessType, isAdmin, currentUser, onLogout, sellers, onAddSeller, onRemoveSeller, onRenameSeller, onUpdateCommission, onUpdateSellerHourlyRate, onAddSellerLoan, onRepaySellerLoan, cashiers, onAddCashier, onRemoveCashier, onRenameCashier, onUpdateCashierHourlyRate, onAddCashierLoan, onRepayCashierLoan, onReset, hours, setHours, shopLocation, setShopLocation, shopLogoUrl, setShopLogoUrl, shopId, shopName, setShopName, onLeaveShop, sales, products, expenses, gerantEmail, setGerantEmail, alertPhones, setAlertPhones, loyaltyRate, setLoyaltyRate, receiptFormat, setReceiptFormat, shopChannel, setShopChannel, publicSlug, setPublicSlug, publicPhone, setPublicPhone, adminPin, setAdminPin, purchases, onAddPurchase, onDeletePurchase, closures, onAddClosure, clients, onEndService }) {
+function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRestore, onUpdatePerson, depots, onSaveDepots, onRenameDepot, categories, onSaveCategories, onRenameCategory, businessType, setBusinessType, isAdmin, currentUser, onLogout, sellers, onAddSeller, onRemoveSeller, onRenameSeller, onUpdateCommission, onUpdateSellerHourlyRate, onAddSellerLoan, onRepaySellerLoan, cashiers, onAddCashier, onRemoveCashier, onRenameCashier, onUpdateCashierHourlyRate, onAddCashierLoan, onRepayCashierLoan, onReset, hours, setHours, shopLocation, setShopLocation, shopLogoUrl, setShopLogoUrl, shopId, shopName, setShopName, onLeaveShop, sales, products, expenses, gerantEmail, setGerantEmail, alertPhones, setAlertPhones, loyaltyRate, setLoyaltyRate, receiptFormat, setReceiptFormat, shopChannel, setShopChannel, publicSlug, setPublicSlug, publicPhone, setPublicPhone, momoEnabled, setMomoEnabled, adminPin, setAdminPin, purchases, onAddPurchase, onDeletePurchase, closures, onAddClosure, clients, onEndService }) {
   const [page, setPage] = useState(null);
   const [legalDoc, setLegalDoc] = useState(null);
   useEffect(() => { try { window.scrollTo(0, 0); } catch (e) {} }, [page]);
@@ -4279,6 +4464,17 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
         </div>
       )}
 
+      {page === "business" && isAdmin && (
+        <div className="rounded-lg p-3 flex items-center justify-between gap-3" style={{ background: "#FFFFFF", border: "1px solid #DCD5C6" }}>
+          <div className="min-w-0">
+            <div className="text-sm font-medium" style={{ color: "#1B1F1C" }}>Registre Mobile Money</div>
+            <div className="text-xs" style={{ color: "#6B6558" }}>Notez vos dépôts, retraits et transferts Moov et Mixx by Yas, avec le float et les commissions. L'argent ne passe pas par l'application.</div>
+          </div>
+          <button role="switch" aria-checked={!!momoEnabled} aria-label="Activer le Registre Mobile Money" onClick={() => setMomoEnabled(!momoEnabled)} className="shrink-0 min-h-[44px] min-w-[56px] rounded-full relative" style={{ background: momoEnabled ? "#16A34A" : "#DCD5C6" }}>
+            <span className="absolute top-1/2 -translate-y-1/2 rounded-full" style={{ width: 24, height: 24, background: "#FFFFFF", left: momoEnabled ? 28 : 4, transition: "left .15s" }} />
+          </button>
+        </div>
+      )}
       {page === "business" && (<>
       {isAdmin && (
         <div>
@@ -5440,6 +5636,9 @@ function AppInner() {
   const [shopChannel, setShopChannel] = useShared(k("whatsappChannel"), "", pendingRef, bumpSync);
   const [publicSlug, setPublicSlug] = useShared(k("publicSlug"), "", pendingRef, bumpSync);
   const [publicPhone, setPublicPhone] = useShared(k("publicPhone"), "", pendingRef, bumpSync);
+  const [momoEnabled, setMomoEnabled] = useShared(k("momoEnabled"), false, pendingRef, bumpSync);
+  const [momoTx, setMomoTx] = useShared(k("momoTx"), [], pendingRef, bumpSync);
+  const [momoFloats, setMomoFloats] = useShared(k("momoFloats"), { moov: 0, mixx: 0 }, pendingRef, bumpSync);
   const lastPublicRef = useRef("");
   useEffect(() => {
     // Garde la page publique à jour (produits, prix, disponibilité) quand elle est publiée.
@@ -6360,6 +6559,7 @@ function AppInner() {
     { id: "clients", label: "Clients", icon: Users },
     ...(businessType && BUSINESS_TYPES[businessType]?.isService ? [{ id: "chantiers", label: "Chantiers", icon: ClipboardList }] : []),
     { id: "inventaire", label: "Inventaire", icon: ClipboardList },
+    ...(momoEnabled ? [{ id: "momo", label: "Mobile Money", icon: Smartphone }] : []),
     { id: "historique", label: "Historique", icon: History },
     { id: "agenda", label: "Agenda", icon: Clock },
     { id: "paie", label: "Paie", icon: Receipt },
@@ -6498,6 +6698,7 @@ function AppInner() {
         {tab === "clients" && <ClientsTab shopName={shopName} clients={clients} sales={sales} isAdmin={isAdmin} onAddClient={addClient} onUpdateClient={updateClient} onRemoveClient={removeClient} onRecordPayment={recordClientPayment} loyaltyRate={loyaltyRate} />}
         {tab === "chantiers" && <ChantiersTab jobs={jobs} setJobs={setJobs} isAdmin={isAdmin} shopName={shopName} />}
         {tab === "inventaire" && <InventaireTab products={products} isAdmin={canStock} onRequestGerant={() => { setCurrentUser(null); requestGerantLogin(); }} onValidateInventory={validateInventory} />}
+        {tab === "momo" && momoEnabled && <MomoTab txs={momoTx} setTxs={setMomoTx} floats={momoFloats} setFloats={setMomoFloats} isAdmin={isAdmin} sellerName={currentUser?.name} />}
         {tab === "historique" && <HistoriqueTab sales={sales} />}
         {tab === "agenda" && <AgendaTab shifts={shifts} attempts={attempts} />}
         {tab === "paie" && (
@@ -6516,6 +6717,8 @@ function AppInner() {
         {tab === "dashboard" && isAdmin && <DashboardTab sales={sales} products={products} goal={salesGoal} setGoal={setSalesGoal} shopId={shopId} shopName={shopName} />}
         {tab === "reglages" && (
           <ReglagesTab
+            momoEnabled={momoEnabled}
+            setMomoEnabled={setMomoEnabled}
             lockMinutes={lockMinutes}
             setLockMinutes={setLockMinutes}
             backupInfo={backupInfo}
