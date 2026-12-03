@@ -785,6 +785,17 @@ function DevPanel({ onOpenShop, onClose }) {
   const [busyMsg, setBusyMsg] = useState("");
   const codeRef = useRef("");
 
+  const resetGerant = async (s) => {
+    if (!window.confirm(`Réinitialiser le mot de passe gérant de ${s.code} ?\n\nVérifie d'abord l'identité de la personne (appel au numéro donné à l'inscription). Le gérant créera ensuite un nouveau mot de passe à sa prochaine connexion.`)) return;
+    setBusyMsg(`Réinitialisation de ${s.code}…`);
+    try {
+      await adminCall("resetGerant", codeRef.current, { target: s.code });
+      setBusyMsg(`✓ Mot de passe gérant de ${s.code} réinitialisé : le gérant doit en créer un nouveau.`);
+    } catch (e) {
+      setBusyMsg("Échec : " + (e?.message || "erreur inconnue"));
+    }
+  };
+
   const deleteShop = async (s) => {
     const typed = window.prompt(`Suppression DÉFINITIVE du commerce ${s.code} : articles, ventes, personnel, photos... tout sera effacé.\n\nPense à faire « Export » avant.\nPour confirmer, tape le code du commerce :`);
     if (!typed || typed.trim().toUpperCase() !== String(s.code).toUpperCase()) { if (typed !== null) window.alert("Code différent : suppression annulée."); return; }
@@ -997,6 +1008,9 @@ function DevPanel({ onOpenShop, onClose }) {
                   <div className="flex items-center gap-2">
                     <button onClick={() => exportShopData(s.code)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#FFFFFF", border: "1px solid #DCD5C6", color: "#6B6558" }}>
                       Export
+                    </button>
+                    <button onClick={() => resetGerant(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#FFFFFF", border: "1px solid #DCD5C6", color: "#6B6558" }}>
+                      Réinit. mot de passe
                     </button>
                     <button onClick={() => deleteShop(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#DC4C3C1A", color: "#DC4C3C" }}>
                       Supprimer

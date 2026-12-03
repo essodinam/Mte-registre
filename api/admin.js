@@ -182,6 +182,15 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
+      case "resetGerant": {
+        // Supprime l'empreinte du mot de passe gérant : au prochain accès, le gérant en crée un nouveau lui-même.
+        if (!validCode(target)) return res.status(400).json({ error: "Code de commerce invalide." });
+        const reg = await readKey(REGISTRY_KEY);
+        if (!(Array.isArray(reg) && reg.some((s) => s.code === target))) return res.status(404).json({ error: "Commerce introuvable." });
+        await must(await rest(`kv_store?key=eq.${encodeURIComponent("adminPin:" + target)}`, { method: "DELETE" }));
+        return res.status(200).json({ ok: true });
+      }
+
       case "deleteShop": {
         if (!validCode(target)) return res.status(400).json({ error: "Code de commerce invalide." });
         await deleteShop(target);
