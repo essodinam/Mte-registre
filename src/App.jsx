@@ -1051,7 +1051,7 @@ async function getCaptcha(action) {
 
 /* ---------- Inscription en ligne : profil du commerçant + paiement de l'abonnement (SasPay) ---------- */
 function SignupForm({ onBack, businessType }) {
-  const [f, setF] = useState({ firstName: "", lastName: "", age: "", phone: "", email: "", city: "", businessName: "", country: "TG", months: 1, consent: false, website: "" });
+  const [f, setF] = useState({ firstName: "", lastName: "", age: "", phone: "", email: "", city: "", businessName: "", country: "TG", months: 1, consent: false, website: "", referral: (() => { try { return (new URLSearchParams(window.location.search).get("parrain") || "").toUpperCase().slice(0, 12); } catch (e) { return ""; } })() });
   const [plans, setPlans] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -1080,7 +1080,7 @@ function SignupForm({ onBack, businessType }) {
     setBusy(true);
     try {
       const captcha = await getCaptcha("signup");
-      const j = await call({ action: "start", captcha, months: f.months, consent: true, website: f.website, profile: { businessType, country: f.country, firstName: f.firstName, lastName: f.lastName, age, phone: f.phone, email: f.email, city: f.city, businessName: f.businessName } });
+      const j = await call({ action: "start", captcha, months: f.months, consent: true, website: f.website, profile: { businessType, country: f.country, firstName: f.firstName, lastName: f.lastName, age, phone: f.phone, email: f.email, city: f.city, businessName: f.businessName, referral: f.referral.trim() } });
       try { localStorage.setItem("kabatec-signupref", j.ref); } catch (e) {}
       window.location.href = j.url;
     } catch (e) { setErr(e.message || "Inscription impossible pour le moment."); setErrField(null); setBusy(false); }
@@ -1119,6 +1119,7 @@ function SignupForm({ onBack, businessType }) {
           </label>
         </div>
         <label className="block">{lab("Nom de ton commerce *")}<input value={f.businessName} onChange={set("businessName")} id="su-businessName" aria-invalid={errField === "businessName"} maxLength={60} className={inp} style={{ ...st, ...bad("businessName") }} />{fe("businessName")}</label>
+        <label className="block">{lab("Code de parrainage (facultatif)")}<input value={f.referral} onChange={(e) => setF((x) => ({ ...x, referral: e.target.value.toUpperCase() }))} id="su-referral" autoCapitalize="characters" maxLength={12} placeholder="MTE-XXXXXX" className={inp} style={st} /></label>
         <input value={f.website} onChange={set("website")} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
         <div>
           {lab("Durée de l'abonnement")}
@@ -2313,6 +2314,64 @@ function MomoTab({ txs, setTxs, floats, setFloats, rates, setRates, isAdmin, sel
           </>)}
         </div>
       )}
+    </div>
+  );
+}
+
+/* ---------- Mon compte MTE Money (carnet du commerce : abonnement, Mobile Money, parrainage ; aucun argent détenu par MTE Registre) ---------- */
+function MteMoneyAccount({ shopId, shopName, subEnd, momoEnabled, momoTx, momoFloats }) {
+  const [ref, setRef] = useState(null);
+  const [err, setErr] = useState("");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!shopId) return;
+    fetch("/api/referral", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "mine", shopId }) })
+      .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Erreur"); setRef(j); })
+      .catch((e) => setErr(e.message || "Indisponible pour le moment."));
+  }, [shopId]);
+  const end = subEnd ? new Date(subEnd) : null;
+  const daysLeft = end ? Math.ceil((end.getTime() - Date.now()) / 86400000) : null;
+  const link = ref ? `${window.location.origin}/?parrain=${ref.refCode}` : "";
+  const msg = ref ? `Bonjour ! J'utilise MTE Registre pour gérer ma boutique (stock, ventes, Mobile Money). Inscris-toi avec mon code ${ref.refCode} : ${link}` : "";
+  const today = new Date().toISOString().slice(0, 10);
+  const fees = (momoTx || []).filter((t) => new Date(t.date).toISOString().slice(0, 10) === today && t.type !== "recharge").reduce((a, t) => a + (Number(t.fee) || 0), 0);
+  const card = "rounded-lg p-3 space-y-1";
+  const cs = { background: "#FFFFFF", border: "1px solid #DCD5C6" };
+  return (
+    <div className="space-y-3">
+      <div className={card} style={cs}>
+        <div className="text-xs" style={{ color: "#6B6558" }}>Compte MTE Money de</div>
+        <div className="text-base font-semibold" style={{ color: "#1B1F1C" }}>{shopName || "Mon commerce"}</div>
+        <div className="text-xs" style={{ color: "#6B6558" }}>N° de compte : <span style={{ color: "#1B1F1C", fontWeight: 600 }}>{ref ? ref.refCode : "…"}</span></div>
+        <p className="text-[11px]" style={{ color: "#6B6558" }}>C'est un carnet : MTE Registre ne garde pas votre argent. Il reste chez Moov, Mixx by Yas ou votre partenaire de paiement.</p>
+      </div>
+      <div className={card} style={cs}>
+        <div className="text-sm font-medium" style={{ color: "#1B1F1C" }}>Mon abonnement</div>
+        {end ? (
+          <div className="text-sm" style={{ color: daysLeft <= 7 ? "#DC4C3C" : "#16A34A" }}>
+            {daysLeft > 0 ? `Actif jusqu'au ${end.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })} (${daysLeft} jour${daysLeft > 1 ? "s" : ""})` : "Abonnement expiré"}
+          </div>
+        ) : <div className="text-sm" style={{ color: "#6B6558" }}>Date non disponible.</div>}
+      </div>
+      {momoEnabled && (
+        <div className={card} style={cs}>
+          <div className="text-sm font-medium" style={{ color: "#1B1F1C" }}>Mon Mobile Money</div>
+          {MOMO_OPS.map((o) => <div key={o.id} className="flex justify-between text-sm"><span style={{ color: o.color }}>{o.label}</span><span style={{ color: "#1B1F1C" }}>{fmt(momoBalance(momoFloats, momoTx, o.id))} FCFA</span></div>)}
+          <div className="flex justify-between text-sm pt-1"><span style={{ color: "#6B6558" }}>Commissions du jour</span><span style={{ color: "#16A34A", fontWeight: 600 }}>{fmt(fees)} FCFA</span></div>
+        </div>
+      )}
+      <div className={card} style={cs}>
+        <div className="text-sm font-medium" style={{ color: "#1B1F1C" }}>Parrainer un commerce</div>
+        {err && <p className="text-xs" style={{ color: "#DC4C3C" }} role="alert">{err}</p>}
+        {ref && (<>
+          <p className="text-xs" style={{ color: "#6B6558" }}>Pour chaque commerce qui s'inscrit et paie avec ton code, tu gagnes {ref.reward} mois d'abonnement offert (maximum {ref.cap} mois).</p>
+          <div className="text-sm" style={{ color: "#1B1F1C" }}>{ref.count} commerce{ref.count > 1 ? "s" : ""} parrainé{ref.count > 1 ? "s" : ""} · {ref.months} mois gagné{ref.months > 1 ? "s" : ""}</div>
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <a href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer" className="min-h-[44px] rounded-lg text-sm flex items-center justify-center gap-2" style={{ background: "#16A34A", color: "#FFFFFF" }}><Send size={16} /> WhatsApp</a>
+            <button type="button" onClick={() => { try { navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (e) {} }} className="min-h-[44px] rounded-lg text-sm" style={{ background: "#F0ECE3", color: "#1B1F1C", border: "1px solid #DCD5C6" }}>{copied ? "Lien copié" : "Copier le lien"}</button>
+          </div>
+        </>)}
+      </div>
     </div>
   );
 }
@@ -4300,7 +4359,7 @@ function LegalModal({ doc, onClose }) {
 }
 
 /* ---------- Menu des paramètres (style liste à icônes) ---------- */
-const SETTINGS_TITLES = { shop: "Informations du commerce", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos" };
+const SETTINGS_TITLES = { shop: "Informations du commerce", compte: "Mon compte MTE Money", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos" };
 function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onLegal, onEndService, onLogout, onLeaveShop }) {
   const Row = ({ icon: Icon, label, onClick, danger, href }) => {
     const inner = (
@@ -4335,6 +4394,7 @@ function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onL
       <Sep />
       {isAdmin && (
         <>
+          <Row icon={Banknote} label={SETTINGS_TITLES.compte} onClick={() => onOpen("compte")} />
           <Row icon={Store} label={SETTINGS_TITLES.shop} onClick={() => onOpen("shop")} />
           <Row icon={BarChart3} label={SETTINGS_TITLES.business} onClick={() => onOpen("business")} />
           <Row icon={Users} label={SETTINGS_TITLES.team} onClick={() => onOpen("team")} />
@@ -4398,7 +4458,7 @@ function ChangeGerantPassword({ shopId, adminPin, setAdminPin }) {
   );
 }
 
-function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRestore, onUpdatePerson, depots, onSaveDepots, onRenameDepot, categories, onSaveCategories, onRenameCategory, businessType, setBusinessType, isAdmin, currentUser, onLogout, sellers, onAddSeller, onRemoveSeller, onRenameSeller, onUpdateCommission, onUpdateSellerHourlyRate, onAddSellerLoan, onRepaySellerLoan, cashiers, onAddCashier, onRemoveCashier, onRenameCashier, onUpdateCashierHourlyRate, onAddCashierLoan, onRepayCashierLoan, onReset, hours, setHours, shopLocation, setShopLocation, shopLogoUrl, setShopLogoUrl, shopId, shopName, setShopName, onLeaveShop, sales, products, expenses, gerantEmail, setGerantEmail, alertPhones, setAlertPhones, loyaltyRate, setLoyaltyRate, receiptFormat, setReceiptFormat, shopChannel, setShopChannel, publicSlug, setPublicSlug, publicPhone, setPublicPhone, momoEnabled, setMomoEnabled, adminPin, setAdminPin, purchases, onAddPurchase, onDeletePurchase, closures, onAddClosure, clients, onEndService }) {
+function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRestore, onUpdatePerson, depots, onSaveDepots, onRenameDepot, categories, onSaveCategories, onRenameCategory, businessType, setBusinessType, isAdmin, currentUser, onLogout, sellers, onAddSeller, onRemoveSeller, onRenameSeller, onUpdateCommission, onUpdateSellerHourlyRate, onAddSellerLoan, onRepaySellerLoan, cashiers, onAddCashier, onRemoveCashier, onRenameCashier, onUpdateCashierHourlyRate, onAddCashierLoan, onRepayCashierLoan, onReset, hours, setHours, shopLocation, setShopLocation, shopLogoUrl, setShopLogoUrl, shopId, shopName, setShopName, onLeaveShop, sales, products, expenses, gerantEmail, setGerantEmail, alertPhones, setAlertPhones, loyaltyRate, setLoyaltyRate, receiptFormat, setReceiptFormat, shopChannel, setShopChannel, publicSlug, setPublicSlug, publicPhone, setPublicPhone, momoEnabled, setMomoEnabled, momoTx, momoFloats, subEnd, adminPin, setAdminPin, purchases, onAddPurchase, onDeletePurchase, closures, onAddClosure, clients, onEndService }) {
   const [page, setPage] = useState(null);
   const [legalDoc, setLegalDoc] = useState(null);
   useEffect(() => { try { window.scrollTo(0, 0); } catch (e) {} }, [page]);
@@ -4498,6 +4558,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
         </div>
       )}
 
+      {page === "compte" && <MteMoneyAccount shopId={shopId} shopName={shopName} subEnd={subEnd} momoEnabled={momoEnabled} momoTx={momoTx} momoFloats={momoFloats} />}
       {page === "business" && isAdmin && (
         <div className="rounded-lg p-3 flex items-center justify-between gap-3" style={{ background: "#FFFFFF", border: "1px solid #DCD5C6" }}>
           <div className="min-w-0">
@@ -6754,6 +6815,9 @@ function AppInner() {
           <ReglagesTab
             momoEnabled={momoEnabled}
             setMomoEnabled={setMomoEnabled}
+            momoTx={momoTx}
+            momoFloats={momoFloats}
+            subEnd={subEnd}
             lockMinutes={lockMinutes}
             setLockMinutes={setLockMinutes}
             backupInfo={backupInfo}

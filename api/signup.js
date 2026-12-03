@@ -8,6 +8,7 @@ import crypto from "node:crypto";
 import { cfg, db, saspay, settle, REGISTRY_KEY, telegram } from "./_saspay.js";
 import { verifyCaptcha, CAPTCHA_ERROR } from "./_recaptcha.js";
 import { geniusEnabled, geniusCreate } from "./_geniuspay.js";
+import { validRefCode } from "./referral.js";
 
 // Pays acceptés et passerelle de paiement utilisée pour chacun.
 const COUNTRIES = {
@@ -72,6 +73,16 @@ export default async function handler(req, res) {
       if (business.length < 2) return res.status(400).json({ error: "Indique le nom de ton commerce." });
       if (body.consent !== true) return res.status(400).json({ error: "Tu dois accepter l'enregistrement de tes informations pour continuer." });
 
+      // Code de parrainage (facultatif) : accepté seulement s'il appartient à un commerce existant.
+      let refCode = "";
+      const wanted = clean(p.referral, 20).toUpperCase();
+      if (wanted) {
+        if (!validRefCode(wanted)) return res.status(400).json({ error: "Code de parrainage invalide." });
+        const regRows = await (await must(await rest(`kv_store?key=eq.${encodeURIComponent(REGISTRY_KEY)}&select=value`))).json();
+        if (!(Array.isArray(regRows[0]?.value) && regRows[0].value.some((s) => s.refCode === wanted))) return res.status(400).json({ error: "Code de parrainage inconnu." });
+        refCode = wanted;
+      }
+
       // Code unique, choisi par le serveur (jamais par le navigateur).
       let code = "";
       for (let i = 0; i < 5 && !code; i++) {
@@ -110,7 +121,7 @@ export default async function handler(req, res) {
         payUrl = session.data.checkout_url; sessionId = String(session.data.id);
       }
       await must(await rest("user_profiles", { method: "POST", body: JSON.stringify({ shop_id: code, ref, first_name: first, last_name: last, age, phone, email: email || null, city: city || null, country: COUNTRIES[country].name, business_name: business, months }) }));
-      await must(await rest("saspay_pending", { method: "POST", body: JSON.stringify({ ref, session_id: sessionId, shop_id: code, months, amount, currency: "XOF", kind: "signup", label: (btype ? `bt:${btype}|` : "") + `Inscription ${business}`.slice(0, 100) }) }));
+      await must(await rest("saspay_pending", { method: "POST", body: JSON.stringify({ ref, session_id: sessionId, shop_id: code, months, amount, currency: "XOF", kind: "signup", label: (btype ? `bt:${btype}|` : "") + (refCode ? `rf:${refCode}|` : "") + `Inscription ${business}`.slice(0, 100) }) }));
       return res.status(200).json({ url: payUrl, ref });
     }
 

@@ -140,7 +140,18 @@ export async function activateSignup(c, pending) {
   if (!list.some((s) => s.code === pending.shop_id)) {
     const bt = /^bt:(\w+)\|/.exec(pending.label || "")?.[1] || null;
     if (bt) await must(await rest("kv_store", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ key: `businessType:${pending.shop_id}`, value: bt, updated_at: new Date().toISOString() }) }));
-    list.push({ code: pending.shop_id, businessType: bt, createdAt: new Date().toISOString(), subscriptionUntil: until.toISOString(), source: "inscription" });
+    const rf = /rf:(MTE-[A-HJ-NP-Z2-9]{6})\|/.exec(pending.label || "")?.[1] || null;
+    const entry = { code: pending.shop_id, businessType: bt, createdAt: new Date().toISOString(), subscriptionUntil: until.toISOString(), source: "inscription" };
+    // Parrainage : le parrain gagne des mois offerts (plafonnés), seulement parce que ce paiement est confirmé.
+    const pi = rf ? list.findIndex((s) => s.refCode === rf) : -1;
+    if (pi >= 0 && (list[pi].refMonths || 0) < 12) {
+      const base = list[pi].subscriptionUntil && new Date(list[pi].subscriptionUntil) > new Date() ? new Date(list[pi].subscriptionUntil) : new Date();
+      base.setMonth(base.getMonth() + 1);
+      list[pi] = { ...list[pi], subscriptionUntil: base.toISOString(), refCount: (list[pi].refCount || 0) + 1, refMonths: (list[pi].refMonths || 0) + 1 };
+      entry.referredBy = rf;
+      await telegram(`🎁 Parrainage : ${rf} gagne 1 mois offert (nouveau commerce ${pending.shop_id}).`);
+    }
+    list.push(entry);
     await must(await rest("kv_store", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ key: REGISTRY_KEY, value: list, updated_at: new Date().toISOString() }) }));
   }
   const pr = await must(await rest(`user_profiles?shop_id=eq.${encodeURIComponent(pending.shop_id)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "paye", paid_at: new Date().toISOString() }) }));
