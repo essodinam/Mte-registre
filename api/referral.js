@@ -32,6 +32,25 @@ export default async function handler(req, res) {
   if (!(c.URL_ && c.KEY)) return res.status(503).json({ error: "Service indisponible." });
   const { rest, must } = db(c);
   try {
+    // Statut d'un commerce (abonnement) : remplace la lecture directe de la liste des commerces par l'application.
+    if (body.action === "status" || body.action === "register") {
+      if (tooMany("s:" + ip, 400)) return res.status(429).json({ error: "Trop d'essais. Réessaie dans quelques minutes." });
+      const shopId = String(body.shopId || "");
+      if (!validCode(shopId)) return res.status(400).json({ error: "Commerce invalide." });
+      const rows = await (await must(await rest(`kv_store?key=eq.${encodeURIComponent(REGISTRY_KEY)}&select=value`))).json();
+      const list = Array.isArray(rows[0]?.value) ? rows[0].value : [];
+      const i = list.findIndex((s) => s.code === shopId);
+      if (body.action === "status") {
+        return res.status(200).json(i < 0 ? { found: false } : { found: true, subscriptionUntil: list[i].subscriptionUntil || null, businessType: list[i].businessType || null });
+      }
+      // register : crée l'entrée d'essai (3 jours) si elle n'existe pas ; sinon complète seulement le type d'activité.
+      const type = String(body.businessType || "").replace(/[^\w-]/g, "").slice(0, 30) || null;
+      let next = null;
+      if (i < 0) next = [...list, { code: shopId, businessType: type, createdAt: new Date().toISOString(), subscriptionUntil: new Date(Date.now() + 3 * 86400000).toISOString() }];
+      else if (type && list[i].businessType !== type) next = list.map((s, k) => (k === i ? { ...s, businessType: type } : s));
+      if (next) await must(await rest("kv_store", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ key: REGISTRY_KEY, value: next, updated_at: new Date().toISOString() }) }));
+      return res.status(200).json({ ok: true });
+    }
     if (body.action === "mine") {
       const shopId = String(body.shopId || "");
       if (!validCode(shopId)) return res.status(400).json({ error: "Commerce invalide." });

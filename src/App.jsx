@@ -5578,9 +5578,10 @@ function AppInner() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await storage.get(SHOPS_REGISTRY_KEY, true);
-        const list = res ? JSON.parse(res.value) : [];
-        const entry = list.find((s) => s.code === shopId);
+        const r = await fetch("/api/referral", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", shopId }) });
+        if (!r.ok) throw new Error("status " + r.status);
+        const st = await r.json();
+        const entry = st.found ? { subscriptionUntil: st.subscriptionUntil } : null;
         if (cancelled) return;
         setSubEnd(entry?.subscriptionUntil || null);
         if (!entry?.subscriptionUntil) {
@@ -5985,14 +5986,7 @@ function AppInner() {
   const registerShopInRegistry = useCallback(async (code, type) => {
     if (!code) return;
     try {
-      const res = await storage.get(SHOPS_REGISTRY_KEY, true);
-      const list = res ? JSON.parse(res.value) : [];
-      const existing = list.find((s) => s.code === code);
-      const trialEnd = new Date(Date.now() + 3 * 86400000).toISOString(); // essai gratuit de 3 jours
-      const next = existing
-        ? list.map((s) => (s.code === code ? { ...s, businessType: type ?? s.businessType } : s))
-        : [...list, { code, businessType: type ?? null, createdAt: new Date().toISOString(), subscriptionUntil: trialEnd }];
-      await storage.set(SHOPS_REGISTRY_KEY, JSON.stringify(next), true);
+      await fetch("/api/referral", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "register", shopId: code, businessType: type ?? null }) });
     } catch (e) {}
   }, []);
 
