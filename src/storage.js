@@ -21,16 +21,56 @@ function requireSupabase() {
  * - shared = true  → donnée du commerce, synchronisée pour tous les
  *   appareils via une table Supabase (produits, ventes, vendeurs, etc.).
  */
+// ---------- Accès serveur : toutes les données du commerce passent par /api/shop (session signée) ----------
+const sessions = new Map(); // code du commerce -> { token, role, pid, name }
+const opening = new Map(); // code du commerce -> promesse d'ouverture en cours
+const shopOfKey = (key) => String(key).slice(String(key).lastIndexOf(":") + 1);
+const emitLost = () => { try { window.dispatchEvent(new CustomEvent("mte-auth-lost")); } catch (e) {} };
+
+async function shopCall(body) {
+  let r;
+  try { r = await fetch("/api/shop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  catch (e) { throw Object.assign(new Error("Pas de connexion au serveur."), { status: 0 }); }
+  let data = {};
+  try { data = await r.json(); } catch (e) {}
+  if (!r.ok) throw Object.assign(new Error(data.error || "Erreur serveur"), { status: r.status, code: data.code });
+  return data;
+}
+async function openSession(shopId) {
+  if (!opening.has(shopId)) {
+    opening.set(shopId, shopCall({ action: "session", shopId }).then((d) => { const cur = sessions.get(shopId); sessions.set(shopId, { token: d.token, role: "open" }); return cur; }).finally(() => opening.delete(shopId)));
+  }
+  return opening.get(shopId);
+}
+// Appel avec session : ouvre la session si besoin, la renouvelle si elle a expiré.
+async function authed(shopId, body, retried = false) {
+  if (!sessions.has(shopId)) await openSession(shopId);
+  const sess = sessions.get(shopId);
+  try {
+    const d = await shopCall({ ...body, token: sess.token });
+    if (d.token && sessions.get(shopId) === sess) sessions.set(shopId, { ...sess, token: d.token });
+    return d;
+  } catch (e) {
+    if (e.status === 401 && !retried) {
+      const lost = sess.role !== "open";
+      sessions.delete(shopId);
+      await openSession(shopId);
+      if (lost) emitLost();
+      return authed(shopId, body, true);
+    }
+    throw e;
+  }
+}
+const setRole = (shopId, d) => { sessions.set(shopId, { token: d.token, role: d.role || "gerant", pid: d.id, name: d.name }); };
+
 async function get(key, shared = false) {
   if (!shared) {
     const value = localStorage.getItem(key);
     return value === null ? null : { key, value, shared: false };
   }
-  requireSupabase();
-  const { data, error } = await supabase.from("kv_store").select("value").eq("key", key).maybeSingle();
-  if (error) throw error;
-  if (!data) return null;
-  return { key, value: JSON.stringify(data.value), shared: true };
+  const d = await authed(shopOfKey(key), { action: "kv", op: "get", key });
+  if (d.value === null || d.value === undefined) return null;
+  return { key, value: JSON.stringify(d.value), shared: true };
 }
 
 async function set(key, value, shared = false) {
@@ -38,11 +78,7 @@ async function set(key, value, shared = false) {
     localStorage.setItem(key, value);
     return { key, value, shared: false };
   }
-  requireSupabase();
-  const { error } = await supabase
-    .from("kv_store")
-    .upsert({ key, value: JSON.parse(value), updated_at: new Date().toISOString() });
-  if (error) throw error;
+  await authed(shopOfKey(key), { action: "kv", op: "set", key, value: JSON.parse(value) });
   return { key, value, shared: true };
 }
 
@@ -51,11 +87,32 @@ async function del(key, shared = false) {
     localStorage.removeItem(key);
     return { key, deleted: true, shared: false };
   }
-  requireSupabase();
-  const { error } = await supabase.from("kv_store").delete().eq("key", key);
-  if (error) throw error;
+  await authed(shopOfKey(key), { action: "kv", op: "del", key });
   return { key, deleted: true, shared: true };
 }
+
+// Connexions : le serveur vérifie les codes (les empreintes ne descendent jamais dans l'application).
+async function login(shopId, who, pin, id, remember) {
+  if (!sessions.has(shopId)) await openSession(shopId);
+  const d = await shopCall({ action: "login", token: sessions.get(shopId).token, who, id, pin, remember: !!remember });
+  setRole(shopId, d);
+  return d; // { token, role, id, name, remember? }
+}
+async function resume(shopId, rememberToken) {
+  const d = await shopCall({ action: "resume", token: rememberToken });
+  setRole(shopId, d);
+  return d;
+}
+async function setGerantPassword(shopId, next, current) {
+  const d = await authed(shopId, { action: "setGerantPassword", next, current });
+  setRole(shopId, { token: d.token, role: "gerant", name: "Gérant" });
+  return d;
+}
+async function addPerson(shopId, kind, name, pin, commission) {
+  return authed(shopId, { action: "addPerson", kind, name, pin, commission });
+}
+// Retour à une session sans rôle (déconnexion d'une personne).
+function dropRole(shopId) { sessions.delete(shopId); }
 
 /**
  * Photos des articles : stockées dans un espace Supabase Storage dédié
@@ -142,10 +199,8 @@ function assertShopCode(code) {
 }
 
 async function deleteShopData(code) {
-  requireSupabase();
   assertShopCode(code);
-  const { error } = await supabase.from("kv_store").delete().like("key", `%:${code}`);
-  if (error) throw error;
+  await authed(code, { action: "kv", op: "deleteAll", key: `x:${code}` }); // réservé aux commerces démo / test
   try {
     const { data: files } = await supabase.storage.from(PHOTOS_BUCKET).list(code, { limit: 1000 });
     if (files && files.length) await supabase.storage.from(PHOTOS_BUCKET).remove(files.map((f) => `${code}/${f.name}`));
@@ -154,17 +209,8 @@ async function deleteShopData(code) {
   }
 }
 
-async function listCodesWithPrefix(prefix) {
-  requireSupabase();
-  const { data, error } = await supabase.from("kv_store").select("key").like("key", `%:${prefix}%`).limit(5000);
-  if (error) throw error;
-  const codes = new Set();
-  (data || []).forEach((r) => {
-    const code = r.key.slice(r.key.lastIndexOf(":") + 1);
-    if (code.startsWith(prefix)) codes.add(code);
-  });
-  return [...codes];
-}
+// Le nettoyage des anciens commerces démo se fait depuis le panneau développeur (plus de liste publique des codes).
+async function listCodesWithPrefix() { return []; }
 
 export const storage = {
   get,
@@ -176,4 +222,9 @@ export const storage = {
   deleteShopLogo: deletePhoto,
   deleteShopData,
   listCodesWithPrefix,
+  login,
+  resume,
+  setGerantPassword,
+  addPerson,
+  dropRole,
 };

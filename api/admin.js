@@ -188,6 +188,7 @@ export default async function handler(req, res) {
         const reg = await readKey(REGISTRY_KEY);
         if (!(Array.isArray(reg) && reg.some((s) => s.code === target))) return res.status(404).json({ error: "Commerce introuvable." });
         await must(await rest(`kv_store?key=eq.${encodeURIComponent("adminPin:" + target)}`, { method: "DELETE" }));
+        try { await rest(`kv_store?key=eq.${encodeURIComponent("authfail-gerant-x:" + target)}`, { method: "DELETE" }); } catch (e) {}
         return res.status(200).json({ ok: true });
       }
 

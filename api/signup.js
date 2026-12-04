@@ -8,7 +8,7 @@ import crypto from "node:crypto";
 import { cfg, db, saspay, settle, REGISTRY_KEY, telegram } from "./_saspay.js";
 import { verifyCaptcha, CAPTCHA_ERROR } from "./_recaptcha.js";
 import { geniusEnabled, geniusCreate } from "./_geniuspay.js";
-import { validRefCode } from "./referral.js";
+import { validRefCode } from "./shop.js";
 
 // Pays acceptés et passerelle de paiement utilisée pour chacun.
 const COUNTRIES = {

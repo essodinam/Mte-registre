@@ -2339,7 +2339,7 @@ function MteMoneyAccount({ shopId, shopName, subEnd, momoEnabled, momoTx, momoFl
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!shopId) return;
-    fetch("/api/referral", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "mine", shopId }) })
+    fetch("/api/shop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "mine", shopId }) })
       .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Erreur"); setRef(j); })
       .catch((e) => setErr(e.message || "Indisponible pour le moment."));
   }, [shopId]);
@@ -4437,20 +4437,18 @@ function ChangeGerantPassword({ shopId, adminPin, setAdminPin }) {
   const [show, setShow] = useState(false);
   const [msg, setMsg] = useState({ t: "", bad: false });
   const [busy, setBusy] = useState(false);
-  const fails = useRef(0);
   const save = async () => {
     setMsg({ t: "", bad: false });
     if (n1.length < 6) return setMsg({ t: "Le nouveau mot de passe doit avoir au moins 6 caractères.", bad: true });
     if (/^(.)\1+$/.test(n1)) return setMsg({ t: "Mot de passe trop simple.", bad: true });
     if (n1 !== n2) return setMsg({ t: "Les deux nouveaux mots de passe sont différents.", bad: true });
-    if (fails.current >= 5) return setMsg({ t: "Trop d'essais. Ferme et rouvre les réglages dans une minute.", bad: true });
     setBusy(true);
     try {
-      if (!(await pinMatches(cur, adminPin, `${shopId}:gerant`))) { fails.current += 1; setBusy(false); return setMsg({ t: "Mot de passe actuel incorrect.", bad: true }); }
-      setAdminPin(await hashPin(n1, `${shopId}:gerant`));
-      setCur(""); setN1(""); setN2(""); fails.current = 0;
+      await storage.setGerantPassword(shopId, n1, cur);
+      setAdminPin("set");
+      setCur(""); setN1(""); setN2("");
       setMsg({ t: "✓ Mot de passe modifié. Utilise-le à ta prochaine connexion.", bad: false });
-    } catch (e) { setMsg({ t: "Modification impossible. Réessaie.", bad: true }); }
+    } catch (e) { setMsg({ t: e.status === 401 || e.status === 429 || e.status === 400 ? e.message : "Modification impossible. Réessaie.", bad: true }); }
     setBusy(false);
   };
   const t = show ? "text" : "password";
@@ -5578,7 +5576,7 @@ function AppInner() {
     let cancelled = false;
     (async () => {
       try {
-        const r = await fetch("/api/referral", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", shopId }) });
+        const r = await fetch("/api/shop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", shopId }) });
         if (!r.ok) throw new Error("status " + r.status);
         const st = await r.json();
         const entry = st.found ? { subscriptionUntil: st.subscriptionUntil } : null;
@@ -5726,7 +5724,15 @@ function AppInner() {
     setCustomCategories(categories.map((c) => (c === oldName ? newName : c)));
     setProducts((ps) => ps.map((p) => (p.category === oldName ? { ...p, category: newName } : p)));
   };
-  const [adminPin, setAdminPin, pinLoaded] = useShared(k("adminPin"), null, pendingRef, bumpSync);
+  // Mot de passe gérant : l'empreinte reste sur le serveur ; l'application ne sait que s'il existe ("set") ou non.
+  const [adminPin, setAdminPin] = useState(null);
+  const [pinLoaded, setPinLoaded] = useState(false);
+  useEffect(() => {
+    if (!shopId) { setAdminPin(null); setPinLoaded(false); return; }
+    let off = false;
+    storage.get(`adminPin:${shopId}`, true).then((r) => { if (!off) setAdminPin(r ? JSON.parse(r.value) : null); }).catch(() => {}).finally(() => { if (!off) setPinLoaded(true); });
+    return () => { off = true; };
+  }, [shopId]);
   const [sellers, setSellers, sellersLoaded] = useShared(k("sellers"), [], pendingRef, bumpSync);
   const [cashiers, setCashiers, cashiersLoaded] = useShared(k("cashiers"), [], pendingRef, bumpSync);
   const [clients, setClients, clientsLoaded] = useShared(k("clients"), [], pendingRef, bumpSync);
@@ -5788,7 +5794,7 @@ function AppInner() {
     if (!ready || !shopId || !shopId.startsWith(DEMO_PREFIX) || businessType) return;
     setBusinessType("boutique");
     setShopName("Commerce Démo");
-    setAdminPin("0000");
+    storage.setGerantPassword(shopId, "0000").then(() => setAdminPin("set")).catch(() => {});
     const p1 = uid(), p2 = uid(), p3 = uid();
     setProducts([
       { id: p1, name: "Savon de toilette", category: "Divers", price: 500, costPrice: 300, stock: 24, unit: "u", threshold: 5 },
@@ -5986,7 +5992,7 @@ function AppInner() {
   const registerShopInRegistry = useCallback(async (code, type) => {
     if (!code) return;
     try {
-      await fetch("/api/referral", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "register", shopId: code, businessType: type ?? null }) });
+      await fetch("/api/shop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "register", shopId: code, businessType: type ?? null }) });
     } catch (e) {}
   }, []);
 
@@ -6025,6 +6031,12 @@ function AppInner() {
 
   // ---------- Empreinte digitale : identifiants enregistrés sur CET appareil, pour ce commerce ----------
   // Stockage local uniquement (jamais partagé) : une empreinte est propre à un appareil précis.
+  // Session expirée côté serveur : retour à l'écran de connexion.
+  useEffect(() => {
+    const h = () => { setCurrentUser(null); setPendingUser(null); };
+    window.addEventListener("mte-auth-lost", h);
+    return () => window.removeEventListener("mte-auth-lost", h);
+  }, []);
   const [biometricCreds, setBiometricCreds] = useState({}); // `${role}` ou `${role}:${id}` -> { credentialId, addedAt }
   const [biometricOffer, setBiometricOffer] = useState(null); // userKey en attente de proposition d'activation
   useEffect(() => {
@@ -6399,6 +6411,15 @@ function AppInner() {
   // Avant d'ouvrir le clavier à code : si une empreinte est enregistrée sur CET appareil
   // pour cette personne, on tente d'abord le déverrouillage biométrique. En cas d'échec,
   // d'annulation ou d'absence d'empreinte enregistrée, on retombe sur le code à 4 chiffres.
+  const rtKey = (who, id) => `mte-rt:${shopId}:${who}${id ? ":" + id : ""}`;
+  const tryResume = async (who, id) => {
+    try {
+      const t = localStorage.getItem(rtKey(who, id));
+      if (!t) return false;
+      await storage.resume(shopId, t);
+      return true;
+    } catch (e) { try { localStorage.removeItem(rtKey(who, id)); } catch (e2) {} return false; }
+  };
   const requestGerantLogin = async () => {
     setPinError("");
     // Commerce créé par inscription en ligne : le gérant n'a pas encore de mot de passe, il le crée lui-même.
@@ -6406,7 +6427,7 @@ function AppInner() {
     const cred = biometricCreds["gerant"];
     if (cred && BIOMETRIC_SUPPORTED) {
       try {
-        if (await verifyBiometric(cred.credentialId)) { setPendingUser({ role: "gerant", name: "Gérant" }); return; }
+        if ((await verifyBiometric(cred.credentialId)) && (await tryResume("gerant"))) { setPendingUser({ role: "gerant", name: "Gérant" }); return; }
       } catch (e) {}
     }
     setPinTarget(null);
@@ -6418,7 +6439,7 @@ function AppInner() {
     const cred = biometricCreds[userKey];
     if (cred && BIOMETRIC_SUPPORTED) {
       try {
-        if (await verifyBiometric(cred.credentialId)) { setPendingUser({ role: "vendeur", name: seller.name, id: seller.id }); return; }
+        if ((await verifyBiometric(cred.credentialId)) && (await tryResume("vendeur", seller.id))) { setPendingUser({ role: "vendeur", name: seller.name, id: seller.id }); return; }
       } catch (e) {}
     }
     setPinTarget(seller);
@@ -6433,7 +6454,7 @@ function AppInner() {
     const cred = biometricCreds[userKey];
     if (cred && BIOMETRIC_SUPPORTED) {
       try {
-        if (await verifyBiometric(cred.credentialId)) { setPendingUser({ role: "caissier", name: cashier.name, id: cashier.id }); return; }
+        if ((await verifyBiometric(cred.credentialId)) && (await tryResume("caissier", cashier.id))) { setPendingUser({ role: "caissier", name: cashier.name, id: cashier.id }); return; }
       } catch (e) {}
     }
     setPinTarget(cashier);
@@ -6478,47 +6499,38 @@ function AppInner() {
   // Limite d'essais : 5 codes faux de suite = pause d'une minute (protège contre le "tâtonnement" sur l'appareil).
   const pinFailsRef = useRef({ n: 0, until: 0 });
   const handlePinSubmit = async (code) => {
-    const now = Date.now();
-    if (pinFailsRef.current.until > now) { setPinError("Trop d'essais. Réessaie dans une minute."); return; }
-    const fail = () => {
-      pinFailsRef.current.n += 1;
-      if (pinFailsRef.current.n >= 5) { pinFailsRef.current = { n: 0, until: Date.now() + 60000 }; setPinError("Trop d'essais. Réessaie dans une minute."); }
-      else setPinError(pinPrompt === "login-gerant" ? "Mot de passe incorrect" : "Code incorrect");
+    const lock = (e) => setPinError(e?.status === 401 || e?.status === 429 || e?.status === 400 ? e.message : "Connexion impossible. Vérifie ta connexion Internet.");
+    const saveRemember = (who, id, d) => {
+      try { if (d?.remember && biometricCreds[id ? `${who}:${id}` : who]) localStorage.setItem(rtKey(who, id), d.remember); } catch (e) {}
     };
-    const ok = () => { pinFailsRef.current = { n: 0, until: 0 }; };
-    if (pinPrompt === "create-gerant") {
-      setAdminPin(await hashPin(code, `${shopId}:gerant`));
-      setPendingUser({ role: "gerant", name: "Gérant" });
-      setPinPrompt(null);
-    } else if (pinPrompt === "login-gerant") {
-      if (await pinMatches(code, adminPin, `${shopId}:gerant`)) {
-        ok();
-        if (adminPin && !String(adminPin).startsWith("h1:") && !(shopId || "").startsWith(DEMO_PREFIX)) setAdminPin(await hashPin(code, `${shopId}:gerant`));
+    try {
+      if (pinPrompt === "create-gerant") {
+        await storage.setGerantPassword(shopId, code);
+        setAdminPin("set");
+        setPendingUser({ role: "gerant", name: "Gérant" });
+        setPinPrompt(null);
+      } else if (pinPrompt === "login-gerant") {
+        const d = await storage.login(shopId, "gerant", code, null, !!biometricCreds["gerant"]);
+        saveRemember("gerant", null, d);
         setPendingUser({ role: "gerant", name: "Gérant" }); setPinPrompt(null);
-      } else fail();
-    } else if (pinPrompt === "login-vendeur") {
-      if (await pinMatches(code, pinTarget.pin, `${shopId}:${pinTarget.id}`)) {
-        ok();
-        if (!String(pinTarget.pin).startsWith("h1:")) { const h = await hashPin(code, `${shopId}:${pinTarget.id}`); setSellers((prev) => prev.map((x) => (x.id === pinTarget.id ? { ...x, pin: h } : x))); }
+      } else if (pinPrompt === "login-vendeur") {
+        const d = await storage.login(shopId, "vendeur", code, pinTarget.id, !!biometricCreds[`vendeur:${pinTarget.id}`]);
+        saveRemember("vendeur", pinTarget.id, d);
         setPendingUser({ role: "vendeur", name: pinTarget.name, id: pinTarget.id }); setPinPrompt(null);
-      } else fail();
-    } else if (pinPrompt === "create-vendeur") {
-      const id = uid();
-      const seller = { id, name: pinTarget.name, pin: await hashPin(code, `${shopId}:${id}`), commission: pinTarget.commission || 0 };
-      setSellers((prev) => [...prev, seller]);
-      setPinPrompt(null);
-    } else if (pinPrompt === "login-caissier") {
-      if (await pinMatches(code, pinTarget.pin, `${shopId}:${pinTarget.id}`)) {
-        ok();
-        if (!String(pinTarget.pin).startsWith("h1:")) { const h = await hashPin(code, `${shopId}:${pinTarget.id}`); setCashiers((prev) => prev.map((x) => (x.id === pinTarget.id ? { ...x, pin: h } : x))); }
+      } else if (pinPrompt === "create-vendeur") {
+        const d = await storage.addPerson(shopId, "vendeur", pinTarget.name, code, pinTarget.commission || 0);
+        setSellers(d.list);
+        setPinPrompt(null);
+      } else if (pinPrompt === "login-caissier") {
+        const d = await storage.login(shopId, "caissier", code, pinTarget.id, !!biometricCreds[`caissier:${pinTarget.id}`]);
+        saveRemember("caissier", pinTarget.id, d);
         setPendingUser({ role: "caissier", name: pinTarget.name, id: pinTarget.id }); setPinPrompt(null);
-      } else fail();
-    } else if (pinPrompt === "create-caissier") {
-      const id = uid();
-      const cashier = { id, name: pinTarget.name, pin: await hashPin(code, `${shopId}:${id}`) };
-      setCashiers((prev) => [...prev, cashier]);
-      setPinPrompt(null);
-    }
+      } else if (pinPrompt === "create-caissier") {
+        const d = await storage.addPerson(shopId, "caissier", pinTarget.name, code);
+        setCashiers(d.list);
+        setPinPrompt(null);
+      }
+    } catch (e) { lock(e); }
   };
 
   if (!shopIdLoaded) {
