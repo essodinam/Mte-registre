@@ -4311,7 +4311,7 @@ const LEGAL_DOCS = {
       ["h", "Données de ton commerce"],
       ["p", "Les ventes, le stock, les dépenses, les vendeurs et les clients que tu enregistres sont conservés pour que tu les retrouves sur tous tes appareils. Ils t'appartiennent."],
       ["h", "Paiement"],
-      ["p", "Le paiement de l'abonnement se fait sur la page sécurisée du prestataire (SasPay au Togo, GeniusPay en Côte d'Ivoire, au Sénégal et au Bénin). MTE Registre ne voit ni ne stocke ton numéro de carte ou ton code Mobile Money ; elle reçoit seulement la confirmation du paiement."],
+      ["p", "Le paiement de l'abonnement se fait sur la page sécurisée du prestataire (SasPay). MTE Registre ne voit ni ne stocke ton numéro de carte ou ton code Mobile Money ; elle reçoit seulement la confirmation du paiement."],
       ["h", "À quoi servent ces données"],
       ["ul", ["Créer et gérer ton compte et ton abonnement.", "Te donner ton code d'accès et te contacter pour le support.", "Prévenir le propriétaire du service d'une nouvelle inscription.", "Protéger l'inscription contre les robots (Google reCAPTCHA)."]],
       ["h", "Qui y a accès"],
