@@ -303,39 +303,75 @@ function useOnline() {
   return online;
 }
 
+// Copie locale (dernières données connues + modifications en attente) : survit à la fermeture de l'application.
+const lsRead = (k) => { try { const v = localStorage.getItem(k); return v === null ? undefined : JSON.parse(v); } catch (e) { return undefined; } };
+const lsWrite = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const lsDel = (k) => { try { localStorage.removeItem(k); } catch (e) {} };
+
 function useShared(key, fallback, pendingRef, onSyncChange) {
   const [value, setValue] = useState(fallback);
   const [loaded, setLoaded] = useState(false);
+  const failedRef = useRef(false); // chargement impossible et aucune copie locale : on n'écrase jamais le serveur dans ce cas
+  const [retry, setRetry] = useState(0);
+  const cacheKey = key ? `mte-cache:${key}` : null;
+  const pendKey = key ? `mte-pend:${key}` : null;
+
+  const tryPersist = useCallback(async (next) => {
+    if (!key) return false;
+    if (failedRef.current) return false;
+    lsWrite(cacheKey, { v: next });
+    try {
+      await storage.set(key, JSON.stringify(next), true);
+      pendingRef.current.delete(key);
+      lsDel(pendKey);
+      onSyncChange();
+      return true;
+    } catch (e) {
+      pendingRef.current.set(key, next);
+      lsWrite(pendKey, { v: next, t: Date.now() });
+      onSyncChange();
+      return false;
+    }
+  }, [key, pendingRef, onSyncChange, cacheKey, pendKey]);
 
   useEffect(() => {
     if (!key) { setValue(fallback); setLoaded(false); return; }
     let cancelled = false;
     (async () => {
+      const pending = lsRead(pendKey);
       try {
         const res = await storage.get(key, true);
-        if (!cancelled) setValue(res ? JSON.parse(res.value) : fallback);
+        if (cancelled) return;
+        failedRef.current = false;
+        if (pending) { // modifications faites hors ligne et jamais envoyées : elles sont plus récentes que le serveur
+          setValue(pending.v);
+          pendingRef.current.set(key, pending.v);
+          onSyncChange();
+          tryPersist(pending.v);
+        } else {
+          const server = res ? JSON.parse(res.value) : fallback;
+          setValue(server);
+          lsWrite(cacheKey, { v: server });
+        }
       } catch (e) {
-        if (!cancelled) setValue(fallback);
+        if (cancelled) return;
+        const cached = lsRead(cacheKey);
+        if (pending) { setValue(pending.v); pendingRef.current.set(key, pending.v); onSyncChange(); failedRef.current = false; }
+        else if (cached) { setValue(cached.v); failedRef.current = false; }
+        else { setValue(fallback); failedRef.current = true; }
       } finally {
         if (!cancelled) setLoaded(true);
       }
     })();
     return () => { cancelled = true; };
-  }, [key]);
+  }, [key, retry]);
 
-  const tryPersist = useCallback(async (next) => {
-    if (!key) return false;
-    try {
-      await storage.set(key, JSON.stringify(next), true);
-      pendingRef.current.delete(key);
-      onSyncChange();
-      return true;
-    } catch (e) {
-      pendingRef.current.set(key, next);
-      onSyncChange();
-      return false;
-    }
-  }, [key, pendingRef, onSyncChange]);
+  // Retour du réseau : on retente le chargement si rien n'avait pu être lu.
+  useEffect(() => {
+    const on = () => { if (failedRef.current) setRetry((n) => n + 1); };
+    window.addEventListener("online", on);
+    return () => window.removeEventListener("online", on);
+  }, []);
 
   const persist = useCallback((updater) => {
     setValue((prev) => {
@@ -6315,6 +6351,8 @@ function AppInner() {
         try {
           await storage.set(key, JSON.stringify(val), true);
           pendingRef.current.delete(key);
+          lsDel(`mte-pend:${key}`);
+          lsWrite(`mte-cache:${key}`, { v: val });
         } catch (e) { /* réessaiera */ }
       }
       bumpSync();
