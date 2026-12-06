@@ -1574,7 +1574,7 @@ function ProductModal({ product, businessType, categories, depots, canDelete, sh
       const url = await storage.uploadProductPhoto(file, shopId, form.id);
       const oldUrl = form.photoUrl;
       set("photoUrl", url);
-      if (oldUrl && oldUrl !== url) storage.deleteProductPhoto(oldUrl);
+      if (oldUrl && oldUrl !== url) storage.deleteProductPhoto(oldUrl, shopId);
     } catch (err) {
       setPhotoError("Envoi de la photo impossible. Vérifie ta connexion et réessaie.");
     } finally {
@@ -1585,7 +1585,7 @@ function ProductModal({ product, businessType, categories, depots, canDelete, sh
   const removePhoto = () => {
     const oldUrl = form.photoUrl;
     set("photoUrl", null);
-    if (oldUrl) storage.deleteProductPhoto(oldUrl);
+    if (oldUrl) storage.deleteProductPhoto(oldUrl, shopId);
   };
 
   const addCodes = () => {
@@ -4554,7 +4554,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       const oldUrl = shopLogoUrl;
       const url = await storage.uploadShopLogo(file, shopId);
       setShopLogoUrl(url);
-      if (oldUrl && oldUrl !== url) storage.deleteShopLogo(oldUrl);
+      if (oldUrl && oldUrl !== url) storage.deleteShopLogo(oldUrl, shopId);
     } catch (err) {
       setLogoError("Envoi du logo impossible. Vérifie ta connexion et réessaie.");
     } finally {
@@ -4564,7 +4564,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
   const removeLogo = () => {
     const oldUrl = shopLogoUrl;
     setShopLogoUrl("");
-    if (oldUrl) storage.deleteShopLogo(oldUrl);
+    if (oldUrl) storage.deleteShopLogo(oldUrl, shopId);
   };
   const [loanEditing, setLoanEditing] = useState(null); // { type: 'seller' | 'cashier', id } | null
   const [loanAmount, setLoanAmount] = useState("");

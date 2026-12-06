@@ -151,20 +151,18 @@ function resizeImage(file, maxSize = 480, quality = 0.75) {
   });
 }
 
-async function uploadToPhotosBucket(file, path) {
+// L'envoi passe par le serveur : il donne une adresse d'envoi signée, valable seulement pour le dossier de ce commerce.
+async function uploadToPhotosBucket(file, shopId, kind, productId) {
   requireSupabase();
   const blob = await resizeImage(file);
-  const { error } = await supabase.storage.from(PHOTOS_BUCKET).upload(path, blob, {
-    contentType: "image/jpeg",
-    upsert: true,
-  });
+  const sign = await authed(shopId, { action: "photoSign", kind, productId });
+  const { error } = await supabase.storage.from(PHOTOS_BUCKET).uploadToSignedUrl(sign.path, sign.token, blob, { contentType: "image/jpeg" });
   if (error) throw error;
-  const { data } = supabase.storage.from(PHOTOS_BUCKET).getPublicUrl(path);
-  return data.publicUrl;
+  return sign.publicUrl;
 }
 
 async function uploadProductPhoto(file, shopId, productId) {
-  return uploadToPhotosBucket(file, `${shopId}/${productId}-${Date.now()}.jpg`);
+  return uploadToPhotosBucket(file, shopId, "product", productId);
 }
 
 /**
@@ -174,20 +172,12 @@ async function uploadProductPhoto(file, shopId, productId) {
  * bucket Supabase.
  */
 async function uploadShopLogo(file, shopId) {
-  return uploadToPhotosBucket(file, `${shopId}/_logo-${Date.now()}.jpg`);
+  return uploadToPhotosBucket(file, shopId, "logo");
 }
 
-async function deletePhoto(url) {
-  if (!supabase || !url) return;
-  try {
-    const marker = `/${PHOTOS_BUCKET}/`;
-    const idx = url.indexOf(marker);
-    if (idx === -1) return;
-    const path = url.slice(idx + marker.length).split("?")[0];
-    await supabase.storage.from(PHOTOS_BUCKET).remove([path]);
-  } catch (e) {
-    // La suppression de l'ancienne photo n'est pas bloquante.
-  }
+async function deletePhoto(url, shopId) {
+  if (!url || !shopId) return;
+  try { await authed(shopId, { action: "photoDelete", url }); } catch (e) { /* la suppression de l'ancienne photo n'est pas bloquante */ }
 }
 
 /**
@@ -201,12 +191,6 @@ function assertShopCode(code) {
 async function deleteShopData(code) {
   assertShopCode(code);
   await authed(code, { action: "kv", op: "deleteAll", key: `x:${code}` }); // réservé aux commerces démo / test
-  try {
-    const { data: files } = await supabase.storage.from(PHOTOS_BUCKET).list(code, { limit: 1000 });
-    if (files && files.length) await supabase.storage.from(PHOTOS_BUCKET).remove(files.map((f) => `${code}/${f.name}`));
-  } catch (e) {
-    // Le nettoyage des photos n'est pas bloquant.
-  }
 }
 
 // Le nettoyage des anciens commerces démo se fait depuis le panneau développeur (plus de liste publique des codes).

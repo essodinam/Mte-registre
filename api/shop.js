@@ -7,6 +7,8 @@
 //   resume   { token }                  : échange un jeton « se souvenir » (empreinte) contre une session
 //   setGerantPassword { token, current, next } : crée ou change le mot de passe du gérant
 //   addPerson { token, kind, name, commission, pin } : le gérant ajoute un vendeur ou un caissier
+//   photoSign { token, kind, productId } : adresse d'envoi signée pour une photo (dossier du commerce uniquement)
+//   photoDelete { token, url }           : supprime une photo du commerce
 // Les empreintes de mots de passe et de codes ne quittent jamais le serveur.
 // Le code de parrainage est distinct du code du commerce : le partager ne donne aucun accès.
 // La récompense de parrainage est créditée côté serveur (voir activateSignup dans _saspay.js) seulement après un paiement confirmé.
@@ -63,6 +65,7 @@ const pinOk = (entered, stored, salt) => {
 };
 const tag = (stored) => crypto.createHash("sha256").update("v:" + String(stored)).digest("hex").slice(0, 12);
 
+const BUCKET = "product-photos";
 const isTestOrDemo = (sid) => sid === "TEST-MTE-DEV" || sid.startsWith("DEMO-");
 const PEOPLE = { sellers: "vendeur", cashiers: "caissier" };
 const BLOCKED_NAMES = new Set(["ai_usage", "pub", "pubslug", "authfail", "shops_registry"]);
@@ -81,6 +84,7 @@ export default async function handler(req, res) {
   const { rest, must } = db(c);
   const readKey = async (key) => { const rows = await (await must(await rest(`kv_store?key=eq.${encodeURIComponent(key)}&select=value`))).json(); return rows[0] ? rows[0].value : null; };
   const writeKey2 = async (key, value) => must(await rest("kv_store", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ key, value, updated_at: new Date().toISOString() }) }));
+  const SH = { apikey: c.KEY, Authorization: `Bearer ${c.KEY}` }; // accès au stockage des photos (clé serveur)
   const delKey = async (key) => must(await rest(`kv_store?key=eq.${encodeURIComponent(key)}`, { method: "DELETE" }));
   const out = (code, obj, p) => { const t = p ? refreshed(c, p) : undefined; return res.status(code).json(t ? { ...obj, token: t } : obj); };
   try {
@@ -153,6 +157,11 @@ export default async function handler(req, res) {
       if (op === "deleteAll") {
         if (!isTestOrDemo(sid)) return res.status(403).json({ error: "Interdit." });
         await must(await rest(`kv_store?key=like.${encodeURIComponent("*:" + sid)}`, { method: "DELETE" }));
+        try {
+          const l = await fetch(`${c.URL_}/storage/v1/object/list/${BUCKET}`, { method: "POST", headers: { ...SH, "Content-Type": "application/json" }, body: JSON.stringify({ prefix: sid, limit: 1000 }) });
+          const files = l.ok ? await l.json() : [];
+          if (files.length) await fetch(`${c.URL_}/storage/v1/object/${BUCKET}`, { method: "DELETE", headers: { ...SH, "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: files.map((f) => `${sid}/${f.name}`) }) });
+        } catch (e) { /* non bloquant */ }
         return out(200, { ok: true }, p);
       }
       if (name === "adminPin") {
@@ -246,6 +255,27 @@ export default async function handler(req, res) {
       const person = kind === "vendeur" ? { id, name: nm, pin: hashPin(pin, `${sid}:${id}`), commission: Number(body.commission) || 0 } : { id, name: nm, pin: hashPin(pin, `${sid}:${id}`) };
       await writeKey2(key, [...arr, person]);
       return out(200, { ok: true, list: [...arr, person].map((x) => ({ ...x, pin: x.pin ? "set" : null })) }, p);
+    }
+
+    if (action === "photoSign") {
+      const kind = body.kind === "logo" ? "logo" : "product";
+      const pid = String(body.productId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+      if (kind === "product" && !pid) return res.status(400).json({ error: "Article invalide." });
+      const path = `${sid}/${kind === "logo" ? "_logo" : pid}-${Date.now()}.jpg`;
+      const r = await fetch(`${c.URL_}/storage/v1/object/upload/sign/${BUCKET}/${path}`, { method: "POST", headers: { ...SH, "Content-Type": "application/json" }, body: "{}" });
+      if (!r.ok) return res.status(502).json({ error: "Envoi de la photo indisponible." });
+      const d = await r.json();
+      const token = d.token || (d.url ? new URL(d.url, c.URL_).searchParams.get("token") : "");
+      if (!token) return res.status(502).json({ error: "Envoi de la photo indisponible." });
+      return out(200, { path, token, publicUrl: `${c.URL_}/storage/v1/object/public/${BUCKET}/${path}` }, p);
+    }
+    if (action === "photoDelete") {
+      const marker = `/${BUCKET}/`;
+      const url = String(body.url || ""); const idx = url.indexOf(marker);
+      const path = idx < 0 ? "" : decodeURIComponent(url.slice(idx + marker.length).split("?")[0]);
+      if (!path.startsWith(sid + "/") || path.includes("..")) return res.status(403).json({ error: "Accès refusé." });
+      await fetch(`${c.URL_}/storage/v1/object/${BUCKET}`, { method: "DELETE", headers: { ...SH, "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [path] }) });
+      return out(200, { ok: true }, p);
     }
     return res.status(400).json({ error: "Action inconnue." });
   } catch (e) {
