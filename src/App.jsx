@@ -5824,15 +5824,22 @@ function AppInner() {
   const updatePerson = (type, id, patch) => (type === "seller" ? setSellers : setCashiers)((prev) => prev.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   const ready = shopIdLoaded && !!shopId && productsLoaded && salesLoaded && btLoaded && shopNameLoaded && pinLoaded && sellersLoaded && cashiersLoaded && clientsLoaded && hoursLoaded && shiftsLoaded;
 
-  // Démo déjà créée (rechargement de la page) : reconnexion automatique en gérant, une seule fois par ouverture.
-  const demoAutoRef = useRef(null);
+  // Démo : reconnexion automatique en gérant à chaque fois qu'on se retrouve déconnecté
+  // (rechargement de la page, verrouillage après inactivité, déconnexion), sans code ni selfie.
+  const demoAutoRef = useRef({ busy: false });
   useEffect(() => {
     if (!ready || !shopId || !shopId.startsWith(DEMO_PREFIX) || !businessType || currentUser || pendingUser) return;
-    if (demoAutoRef.current === shopId) return;
-    demoAutoRef.current = shopId;
-    storage.login(shopId, "gerant", "0000", null, false)
-      .then(() => { setAdminPin("set"); setCurrentUser({ role: "gerant", name: "Gérant" }); })
-      .catch(() => {});
+    if (demoAutoRef.current.busy) return;
+    demoAutoRef.current.busy = true;
+    (async () => {
+      try {
+        try { await storage.login(shopId, "gerant", "0000", null, false); }
+        catch (e) { await storage.setGerantPassword(shopId, "0000"); }
+        setAdminPin("set");
+        setCurrentUser({ role: "gerant", name: "Gérant" });
+      } catch (e) { /* l'utilisateur pourra entrer 0000 à la main */ }
+      finally { demoAutoRef.current.busy = false; }
+    })();
   }, [ready, shopId, businessType, currentUser, pendingUser]);
   // Première ouverture d'un commerce démo : on le pré-remplit une seule fois
   // avec des données fictives, pour montrer l'appli sans créer de vrai commerce.
@@ -5840,7 +5847,6 @@ function AppInner() {
     if (!ready || !shopId || !shopId.startsWith(DEMO_PREFIX) || businessType) return;
     setBusinessType("boutique");
     setShopName("Commerce Démo");
-    demoAutoRef.current = shopId;
     // Démo : connexion automatique en gérant (pas de code, pas de selfie)
     storage.setGerantPassword(shopId, "0000").then(() => { setAdminPin("set"); setCurrentUser({ role: "gerant", name: "Gérant" }); }).catch(() => {});
     const p1 = uid(), p2 = uid(), p3 = uid();
