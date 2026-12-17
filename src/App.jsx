@@ -5824,25 +5824,13 @@ function AppInner() {
   const updatePerson = (type, id, patch) => (type === "seller" ? setSellers : setCashiers)((prev) => prev.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   const ready = shopIdLoaded && !!shopId && productsLoaded && salesLoaded && btLoaded && shopNameLoaded && pinLoaded && sellersLoaded && cashiersLoaded && clientsLoaded && hoursLoaded && shiftsLoaded;
 
-  // Démo déjà créée (rechargement de la page) : reconnexion automatique en gérant, une seule fois par ouverture.
-  const demoAutoRef = useRef(null);
-  useEffect(() => {
-    if (!ready || !shopId || !shopId.startsWith(DEMO_PREFIX) || !businessType || currentUser || pendingUser) return;
-    if (demoAutoRef.current === shopId) return;
-    demoAutoRef.current = shopId;
-    storage.login(shopId, "gerant", "0000", null, false)
-      .then(() => { setAdminPin("set"); setCurrentUser({ role: "gerant", name: "Gérant" }); })
-      .catch(() => {});
-  }, [ready, shopId, businessType, currentUser, pendingUser]);
   // Première ouverture d'un commerce démo : on le pré-remplit une seule fois
   // avec des données fictives, pour montrer l'appli sans créer de vrai commerce.
   useEffect(() => {
     if (!ready || !shopId || !shopId.startsWith(DEMO_PREFIX) || businessType) return;
     setBusinessType("boutique");
     setShopName("Commerce Démo");
-    demoAutoRef.current = shopId;
-    // Démo : connexion automatique en gérant (pas de code, pas de selfie)
-    storage.setGerantPassword(shopId, "0000").then(() => { setAdminPin("set"); setCurrentUser({ role: "gerant", name: "Gérant" }); }).catch(() => {});
+    storage.setGerantPassword(shopId, "0000").then(() => setAdminPin("set")).catch(() => {});
     const p1 = uid(), p2 = uid(), p3 = uid();
     setProducts([
       { id: p1, name: "Savon de toilette", category: "Divers", price: 500, costPrice: 300, stock: 24, unit: "u", threshold: 5 },
