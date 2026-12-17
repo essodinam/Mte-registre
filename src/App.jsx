@@ -37,7 +37,7 @@ const BUSINESS_TYPES = {
 ------------------------------------------------------------------- */
 const SHOPS_REGISTRY_KEY = "shops_registry";
 const TEST_SHOP_CODE = "TEST-MTE-DEV"; // commerce factice, réservé au développeur, jamais visible des clients
-const DEMO_TTL_MS = 24 * 3600 * 1000; // une démo vit 24 h, puis ses données sont supprimées
+const DEMO_TTL_MS = 7 * 24 * 3600 * 1000; // une démo vit 7 jours, puis ses données sont supprimées
 const DEMO_PREFIX = "DEMO-"; // commerces de démonstration : jamais dans le registre public, jamais bloqués par l'abonnement
 
 /* ---------- Version de l'application ----------
@@ -6122,7 +6122,7 @@ function AppInner() {
     try { await storage.delete("shopId", false); } catch (e) {}
   };
 
-  // ---------- Durée de vie des démos (24 h) ----------
+  // ---------- Durée de vie des démos (7 jours) ----------
   const [demoLeft, setDemoLeft] = useState(null); // millisecondes restantes de la démo ouverte
   useEffect(() => {
     if (!shopId || !shopId.startsWith(DEMO_PREFIX)) { setDemoLeft(null); return; }
@@ -6137,7 +6137,7 @@ function AppInner() {
         if (left <= 0) {
           await storage.deleteShopData(shopId);
           await leaveShop();
-          window.alert("Cette démo a expiré (24 h) et ses données ont été supprimées. Tu peux en lancer une nouvelle.");
+          window.alert("Cette démo a expiré (7 jours) et ses données ont été supprimées. Tu peux en lancer une nouvelle.");
         } else {
           setDemoLeft(left);
         }
@@ -6147,7 +6147,7 @@ function AppInner() {
     const timer = setInterval(check, 60000);
     return () => { cancelled = true; clearInterval(timer); };
   }, [shopId]);
-  // Nettoyage : toute démo dont les 24 h sont écoulées est supprimée, où qu'elle ait été ouverte.
+  // Nettoyage : toute démo dont les 7 jours sont écoulés est supprimée, où qu'elle ait été ouverte.
   useEffect(() => {
     (async () => {
       try {
@@ -6787,7 +6787,7 @@ function AppInner() {
                 <SyncBadge online={online} pendingCount={pendingRef.current.size} />
                 {shopId && shopId.startsWith(DEMO_PREFIX) && (
                   <span className="text-[10px] px-2 py-1 rounded-full flex items-center gap-1" style={{ background: "#C08A3E1A", color: "#C08A3E", border: "1px solid #C08A3E55" }}>
-                    <Sparkles size={11} /> DÉMO{demoLeft != null ? ` · ${Math.floor(demoLeft / 3600000)}h${String(Math.floor((demoLeft % 3600000) / 60000)).padStart(2, "0")}` : ""}
+                    <Sparkles size={11} /> DÉMO{demoLeft != null ? (demoLeft >= 48 * 3600000 ? ` · ${Math.floor(demoLeft / 86400000)} j` : ` · ${Math.floor(demoLeft / 3600000)}h${String(Math.floor((demoLeft % 3600000) / 60000)).padStart(2, "0")}`) : ""}
                   </span>
                 )}
                 {isAdmin && lowStockCount > 0 && (
