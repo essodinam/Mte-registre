@@ -182,6 +182,23 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
+      case "setLifetime": {
+        // Active ou retire la licence à vie d'un commerce (vente en main propre, geste commercial, erreur).
+        if (!validCode(target)) return res.status(400).json({ error: "Code de commerce invalide." });
+        const on = body.on === true;
+        const reg = await readKey(REGISTRY_KEY);
+        if (!(Array.isArray(reg) && reg.some((s) => s.code === target))) return res.status(404).json({ error: "Commerce introuvable." });
+        const farUntil = "2999-12-31T00:00:00.000Z";
+        const next = reg.map((s) => {
+          if (s.code !== target) return s;
+          if (on) return { ...s, lifetime: true, subscriptionUntil: farUntil };
+          const { lifetime, ...rest } = s;
+          return { ...rest, subscriptionUntil: new Date().toISOString() };
+        });
+        await writeKey(REGISTRY_KEY, next);
+        return res.status(200).json({ ok: true });
+      }
+
       case "resetGerant": {
         // Supprime l'empreinte du mot de passe gérant : au prochain accès, le gérant en crée un nouveau lui-même.
         if (!validCode(target)) return res.status(400).json({ error: "Code de commerce invalide." });

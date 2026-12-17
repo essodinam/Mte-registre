@@ -5,7 +5,7 @@
 //   status → { ref } → { paid, shopCode? }        (le code du commerce n'est donné qu'une fois le paiement confirmé)
 // Le commerce n'est créé qu'APRÈS un paiement réellement confirmé par SasPay (voir _saspay.js : activateSignup).
 import crypto from "node:crypto";
-import { cfg, db, saspay, settle, REGISTRY_KEY, telegram } from "./_saspay.js";
+import { cfg, db, saspay, settle, REGISTRY_KEY, telegram, LIFETIME_PRICE, lifetimeLeft } from "./_saspay.js";
 import { verifyCaptcha, CAPTCHA_ERROR } from "./_recaptcha.js";
 import { validRefCode } from "./shop.js";
 
@@ -39,7 +39,11 @@ export default async function handler(req, res) {
   const base = !!(c.price && c.URL_ && c.KEY);
   const avail = { saspay: base && !!(c.sk && c.whSecret && c.email) };
   const enabled = avail.saspay;
-  if (body.action === "plans") return res.status(200).json({ enabled, price: enabled ? c.price : 0, options: OPTIONS, countries: Object.entries(COUNTRIES).map(([code, v]) => ({ code, name: v.name, available: !!avail[v.provider] })) });
+  if (body.action === "plans") {
+    let left = 0;
+    if (enabled) { try { const { rest, must } = db(c); const rr = await (await must(await rest(`kv_store?key=eq.${encodeURIComponent(REGISTRY_KEY)}&select=value`))).json(); left = lifetimeLeft(rr[0]?.value); } catch (e) {} }
+    return res.status(200).json({ enabled, price: enabled ? c.price : 0, options: OPTIONS, lifetime: { price: LIFETIME_PRICE, left }, countries: Object.entries(COUNTRIES).map(([code, v]) => ({ code, name: v.name, available: !!avail[v.provider] })) });
+  }
   if (!enabled) return res.status(503).json({ error: "L'inscription en ligne n'est pas disponible pour le moment." });
 
   const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();
@@ -51,8 +55,13 @@ export default async function handler(req, res) {
       if (body.website) return res.status(400).json({ error: "Demande invalide." }); // champ piège pour les robots
       if (!(await verifyCaptcha(body.captcha, "signup")).ok) return res.status(403).json({ error: CAPTCHA_ERROR });
       const p = body.profile || {};
-      const months = Math.floor(Number(body.months));
+      const lifetime = body.lifetime === true;
+      const months = lifetime ? 1 : Math.floor(Number(body.months));
       if (!OPTIONS.includes(months)) return res.status(400).json({ error: "Durée d'abonnement invalide." });
+      if (lifetime) {
+        const rr = await (await must(await rest(`kv_store?key=eq.${encodeURIComponent(REGISTRY_KEY)}&select=value`))).json();
+        if (lifetimeLeft(rr[0]?.value) <= 0) return res.status(409).json({ error: "Les licences à vie sont toutes vendues." });
+      }
       const first = clean(p.firstName, 40), last = clean(p.lastName, 40);
       const age = Math.floor(Number(p.age));
       const phone = clean(p.phone, 20).replace(/[^\d+]/g, "");
@@ -90,9 +99,9 @@ export default async function handler(req, res) {
       }
       if (!code) return res.status(500).json({ error: "Réessaie dans un instant." });
 
-      const amount = c.price * months;
+      const amount = lifetime ? LIFETIME_PRICE : c.price * months;
       const ref = crypto.randomBytes(16).toString("hex");
-      const description = `Inscription MTE Registre — ${months} mois — ${business}`;
+      const description = lifetime ? `Inscription MTE Registre — licence à vie — ${business}` : `Inscription MTE Registre — ${months} mois — ${business}`;
       let payUrl = "", sessionId = "";
       const session = await saspay(c, "/checkout-sessions/", {
         method: "POST",
@@ -106,7 +115,7 @@ export default async function handler(req, res) {
       if (!session.ok || !session.data?.checkout_url || !session.data?.id) return res.status(502).json({ error: "Le paiement n'a pas pu être créé. Réessaie plus tard." });
       payUrl = session.data.checkout_url; sessionId = String(session.data.id);
       await must(await rest("user_profiles", { method: "POST", body: JSON.stringify({ shop_id: code, ref, first_name: first, last_name: last, age, phone, email: email || null, city: city || null, country: COUNTRIES[country].name, business_name: business, months }) }));
-      await must(await rest("saspay_pending", { method: "POST", body: JSON.stringify({ ref, session_id: sessionId, shop_id: code, months, amount, currency: "XOF", kind: "signup", label: (btype ? `bt:${btype}|` : "") + (refCode ? `rf:${refCode}|` : "") + `Inscription ${business}`.slice(0, 100) }) }));
+      await must(await rest("saspay_pending", { method: "POST", body: JSON.stringify({ ref, session_id: sessionId, shop_id: code, months, amount, currency: "XOF", kind: "signup", label: (lifetime ? "lf|" : "") + (btype ? `bt:${btype}|` : "") + (refCode ? `rf:${refCode}|` : "") + `Inscription ${business}`.slice(0, 100) }) }));
       return res.status(200).json({ url: payUrl, ref });
     }
 

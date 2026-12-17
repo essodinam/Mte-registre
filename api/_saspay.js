@@ -13,6 +13,12 @@
 
 
 export const REGISTRY_KEY = "shops_registry";
+// Licence à vie (Standard) : paiement unique, nombre de licences limité. Réglable dans Vercel :
+//   LIFETIME_PRICE_XOF (défaut 70000), LIFETIME_MAX (défaut 30)
+export const LIFETIME_PRICE = (() => { const n = Number(process.env.LIFETIME_PRICE_XOF); return Number.isFinite(n) && n > 0 ? Math.round(n) : 70000; })();
+export const LIFETIME_MAX = (() => { const n = Number(process.env.LIFETIME_MAX); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 30; })();
+export const LIFETIME_UNTIL = "2999-12-31T00:00:00.000Z";
+export const lifetimeLeft = (list) => Math.max(0, LIFETIME_MAX - (Array.isArray(list) ? list.filter((s) => s.lifetime).length : 0));
 export const validCode = (c) => /^[A-Za-z0-9-]{1,64}$/.test(c || "");
 const SASPAY_BASE = "https://api.saspay.me/api/v1";
 
@@ -65,6 +71,19 @@ export async function extendSubscription(c, shopId, months) {
   return until;
 }
 
+// Passe un commerce existant en licence à vie (une seule fois : sans effet s'il l'est déjà).
+export async function grantLifetime(c, shopId) {
+  const { rest, must } = db(c);
+  const r = await must(await rest(`kv_store?key=eq.${encodeURIComponent(REGISTRY_KEY)}&select=value`));
+  const rows = await r.json();
+  const list = Array.isArray(rows[0]?.value) ? rows[0].value : [];
+  if (!list.some((s) => s.code === shopId)) throw new Error("Commerce introuvable dans le registre.");
+  const next = list.map((s) => (s.code === shopId ? { ...s, lifetime: true, subscriptionUntil: LIFETIME_UNTIL } : s));
+  await must(await rest("kv_store", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ key: REGISTRY_KEY, value: next, updated_at: new Date().toISOString() }) }));
+  await telegram(`⭐ Licence à vie vendue : ${shopId} (${next.filter((s) => s.lifetime).length}/${LIFETIME_MAX})`);
+  return LIFETIME_UNTIL;
+}
+
 // Vérifie auprès de SasPay qu'une session est vraiment payée, puis prolonge l'abonnement UNE seule fois.
 // Retourne { paid, until? }.
 export async function settle(c, pending) {
@@ -86,7 +105,8 @@ export async function settle(c, pending) {
   if (!claimed.length) return { paid: true };
   if (pending.kind === "sale") return { paid: true }; // vente en boutique : pas d'abonnement à prolonger
   try {
-    const until = pending.kind === "signup" ? await activateSignup(c, pending) : await extendSubscription(c, pending.shop_id, pending.months);
+    const isLifetime = String(pending.label || "").includes("lf|");
+    const until = pending.kind === "signup" ? await activateSignup(c, pending) : isLifetime ? await grantLifetime(c, pending.shop_id) : await extendSubscription(c, pending.shop_id, pending.months);
     return { paid: true, until };
   } catch (e) {
     // Échec : on libère la ligne pour pouvoir réessayer.
@@ -116,7 +136,7 @@ async function emailCode(to, first, code, months) {
       headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         from, to: [to], subject: "Ton commerce MTE Registre est créé — voici ton code",
-        html: `<div style="font-family:Arial,sans-serif;max-width:480px"><h2>Bienvenue ${esc(first)} !</h2><p>Ton paiement est confirmé : ton abonnement de ${months} mois est actif.</p><p>Ton code de commerce :</p><p style="font-size:26px;letter-spacing:4px;font-weight:bold;background:#F0ECE3;padding:12px;text-align:center">${esc(code)}</p><p>Garde-le précieusement : il sert à connecter tes autres appareils et tes employés.</p><p><a href="${app}">Ouvrir l'application</a></p><p style="color:#777;font-size:12px">MTE Registre</p></div>`,
+        html: `<div style="font-family:Arial,sans-serif;max-width:480px"><h2>Bienvenue ${esc(first)} !</h2><p>${months ? `Ton paiement est confirmé : ton abonnement de ${months} mois est actif.` : "Ton paiement est confirmé : ta licence à vie est active."}</p><p>Ton code de commerce :</p><p style="font-size:26px;letter-spacing:4px;font-weight:bold;background:#F0ECE3;padding:12px;text-align:center">${esc(code)}</p><p>Garde-le précieusement : il sert à connecter tes autres appareils et tes employés.</p><p><a href="${app}">Ouvrir l'application</a></p><p style="color:#777;font-size:12px">MTE Registre</p></div>`,
       }),
     });
   } catch (e) { /* un e-mail raté ne doit rien bloquer */ }
@@ -129,13 +149,14 @@ export async function activateSignup(c, pending) {
   const r = await must(await rest(`kv_store?key=eq.${encodeURIComponent(REGISTRY_KEY)}&select=value`));
   const rows = await r.json();
   const list = Array.isArray(rows[0]?.value) ? rows[0].value : [];
-  const until = new Date();
-  until.setMonth(until.getMonth() + (pending.months || 1));
+  const lifetime = String(pending.label || "").includes("lf|");
+  const until = lifetime ? new Date(LIFETIME_UNTIL) : new Date();
+  if (!lifetime) until.setMonth(until.getMonth() + (pending.months || 1));
   if (!list.some((s) => s.code === pending.shop_id)) {
-    const bt = /^bt:(\w+)\|/.exec(pending.label || "")?.[1] || null;
+    const bt = /(?:^|\|)bt:(\w+)\|/.exec(pending.label || "")?.[1] || null;
     if (bt) await must(await rest("kv_store", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ key: `businessType:${pending.shop_id}`, value: bt, updated_at: new Date().toISOString() }) }));
     const rf = /rf:(MTE-[A-HJ-NP-Z2-9]{6})\|/.exec(pending.label || "")?.[1] || null;
-    const entry = { code: pending.shop_id, businessType: bt, createdAt: new Date().toISOString(), subscriptionUntil: until.toISOString(), source: "inscription" };
+    const entry = { code: pending.shop_id, businessType: bt, createdAt: new Date().toISOString(), subscriptionUntil: until.toISOString(), source: "inscription", ...(lifetime ? { lifetime: true } : {}) };
     // Parrainage : le parrain gagne des mois offerts (plafonnés), seulement parce que ce paiement est confirmé.
     const pi = rf ? list.findIndex((s) => s.refCode === rf) : -1;
     if (pi >= 0 && (list[pi].refMonths || 0) < 12) {
@@ -150,8 +171,8 @@ export async function activateSignup(c, pending) {
   }
   const pr = await must(await rest(`user_profiles?shop_id=eq.${encodeURIComponent(pending.shop_id)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "paye", paid_at: new Date().toISOString() }) }));
   const prof = (await pr.json())[0];
-  if (prof) await emailCode(prof.email, prof.first_name, pending.shop_id, pending.months);
-  await telegram(`🆕 Nouveau commerce payé : ${prof ? `${prof.business_name} — ${prof.first_name} ${prof.last_name}, ${prof.phone}${prof.city ? `, ${prof.city}` : ""}` : pending.shop_id}\nCode : ${pending.shop_id} · ${pending.months} mois · ${Number(pending.amount).toLocaleString("fr-FR")} FCFA`);
+  if (prof) await emailCode(prof.email, prof.first_name, pending.shop_id, lifetime ? 0 : pending.months);
+  await telegram(`🆕 Nouveau commerce payé : ${prof ? `${prof.business_name} — ${prof.first_name} ${prof.last_name}, ${prof.phone}${prof.city ? `, ${prof.city}` : ""}` : pending.shop_id}\nCode : ${pending.shop_id} · ${lifetime ? "LICENCE À VIE" : pending.months + " mois"} · ${Number(pending.amount).toLocaleString("fr-FR")} FCFA`);
   return until.toISOString();
 }
 

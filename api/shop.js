@@ -94,7 +94,7 @@ export default async function handler(req, res) {
       if (!validCode(shopId)) return res.status(400).json({ error: "Commerce invalide." });
       const list = await readKey(REGISTRY_KEY); const L = Array.isArray(list) ? list : [];
       const i = L.findIndex((s) => s.code === shopId);
-      if (action === "status") return res.status(200).json(i < 0 ? { found: false } : { found: true, subscriptionUntil: L[i].subscriptionUntil || null, businessType: L[i].businessType || null });
+      if (action === "status") return res.status(200).json(i < 0 ? { found: false } : { found: true, subscriptionUntil: L[i].subscriptionUntil || null, businessType: L[i].businessType || null, lifetime: !!L[i].lifetime });
       const type = String(body.businessType || "").replace(/[^\w-]/g, "").slice(0, 30) || null;
       let next = null;
       if (i < 0) next = [...L, { code: shopId, businessType: type, createdAt: new Date().toISOString(), subscriptionUntil: new Date(Date.now() + 3 * 86400000).toISOString() }];

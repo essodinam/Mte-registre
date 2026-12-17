@@ -799,7 +799,8 @@ function CategoryShowcase({ onPick }) {
 
 /* ---------- Espace développeur : liste de tous les commerces ---------- */
 /* ---------- Statut d'abonnement (suivi développeur) ---------- */
-function getSubscriptionStatus(subscriptionUntil) {
+function getSubscriptionStatus(subscriptionUntil, lifetime) {
+  if (lifetime) return { label: "Licence à vie", color: "#16A34A" };
   if (!subscriptionUntil) return { label: "Abonnement non défini", color: "#6B6558" };
   const days = Math.ceil((new Date(subscriptionUntil) - new Date()) / 86400000);
   if (days < 0) return { label: `En retard depuis ${Math.abs(days)}j`, color: "#DC4C3C" };
@@ -900,6 +901,15 @@ function DevPanel({ onOpenShop, onClose }) {
     try {
       await adminCall("setSubscription", codeRef.current, { target: code, until: iso });
     } catch (e) { setBusyMsg("Échec de l'enregistrement : " + e.message); }
+  };
+
+  const toggleLifetime = async (s) => {
+    const on = !s.lifetime;
+    if (!window.confirm(on ? `Donner la licence à vie au commerce ${s.code} ?` : `Retirer la licence à vie du commerce ${s.code} ? Son abonnement sera considéré comme expiré.`)) return;
+    try {
+      await adminCall("setLifetime", codeRef.current, { target: s.code, on });
+      setShops((cur) => cur.map((x) => (x.code === s.code ? (on ? { ...x, lifetime: true, subscriptionUntil: "2999-12-31T00:00:00.000Z" } : { ...x, lifetime: false, subscriptionUntil: new Date().toISOString() }) : x)));
+    } catch (e) { setBusyMsg("Échec : " + e.message); }
   };
 
   const extendOneMonth = (s) => {
@@ -1012,7 +1022,7 @@ function DevPanel({ onOpenShop, onClose }) {
             if (sortBy === "revenue") return (shopStats[b.code]?.total || 0) - (shopStats[a.code]?.total || 0);
             return (b.createdAt || "").localeCompare(a.createdAt || "");
           }).map((s) => {
-            const status = getSubscriptionStatus(s.subscriptionUntil);
+            const status = getSubscriptionStatus(s.subscriptionUntil, s.lifetime);
             const isEditing = editingCode === s.code;
             const stat = shopStats[s.code];
             return (
@@ -1053,6 +1063,9 @@ function DevPanel({ onOpenShop, onClose }) {
                     </button>
                     <button onClick={() => extendOneMonth(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#16A34A1A", color: "#16A34A" }}>
                       +1 mois
+                    </button>
+                    <button onClick={() => toggleLifetime(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#C08A3E1A", color: "#C08A3E" }}>
+                      {s.lifetime ? "Retirer à vie" : "À vie"}
                     </button>
                     <button onClick={() => { setEditingCode(isEditing ? null : s.code); setEditDateValue(s.subscriptionUntil ? new Date(s.subscriptionUntil).toISOString().slice(0, 10) : ""); }} className="text-[11px] px-2 py-1 rounded" style={{ background: "#FFFFFF", border: "1px solid #DCD5C6", color: "#6B6558" }}>
                       Date
@@ -1101,7 +1114,7 @@ async function getCaptcha(action) {
 
 /* ---------- Inscription en ligne : profil du commerçant + paiement de l'abonnement (SasPay) ---------- */
 function SignupForm({ onBack, businessType }) {
-  const [f, setF] = useState({ firstName: "", lastName: "", age: "", phone: "", email: "", city: "", businessName: "", country: "TG", months: 1, consent: false, website: "", referral: (() => { try { return (new URLSearchParams(window.location.search).get("parrain") || "").toUpperCase().slice(0, 12); } catch (e) { return ""; } })() });
+  const [f, setF] = useState({ firstName: "", lastName: "", age: "", phone: "", email: "", city: "", businessName: "", country: "TG", months: 1, plan: "sub", consent: false, website: "", referral: (() => { try { return (new URLSearchParams(window.location.search).get("parrain") || "").toUpperCase().slice(0, 12); } catch (e) { return ""; } })() });
   const [plans, setPlans] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -1117,7 +1130,9 @@ function SignupForm({ onBack, businessType }) {
   useEffect(() => { call({ action: "plans" }).then(setPlans).catch(() => setPlans({ enabled: false })); }, []);
   useEffect(() => { getCaptcha("load"); }, []); // charge reCAPTCHA dès l'ouverture du formulaire (logo en bas à droite)
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const total = plans?.price ? plans.price * f.months : 0;
+  const lifeLeft = plans?.lifetime?.left || 0;
+  const lifetime = f.plan === "life" && lifeLeft > 0;
+  const total = lifetime ? (plans?.lifetime?.price || 0) : plans?.price ? plans.price * f.months : 0;
   const submit = async () => {
     setErr(""); setErrField(null);
     const age = Number(f.age);
@@ -1130,7 +1145,7 @@ function SignupForm({ onBack, businessType }) {
     setBusy(true);
     try {
       const captcha = await getCaptcha("signup");
-      const j = await call({ action: "start", captcha, months: f.months, consent: true, website: f.website, profile: { businessType, country: f.country, firstName: f.firstName, lastName: f.lastName, age, phone: f.phone, email: f.email, city: f.city, businessName: f.businessName, referral: f.referral.trim() } });
+      const j = await call({ action: "start", captcha, months: f.months, lifetime, consent: true, website: f.website, profile: { businessType, country: f.country, firstName: f.firstName, lastName: f.lastName, age, phone: f.phone, email: f.email, city: f.city, businessName: f.businessName, referral: f.referral.trim() } });
       try { localStorage.setItem("kabatec-signupref", j.ref); } catch (e) {}
       window.location.href = j.url;
     } catch (e) { setErr(e.message || "Inscription impossible pour le moment."); setErrField(null); setBusy(false); }
@@ -1171,9 +1186,20 @@ function SignupForm({ onBack, businessType }) {
         <label className="block">{lab("Nom de ton commerce *")}<input value={f.businessName} onChange={set("businessName")} id="su-businessName" aria-invalid={errField === "businessName"} maxLength={60} className={inp} style={{ ...st, ...bad("businessName") }} />{fe("businessName")}</label>
         <label className="block">{lab("Code de parrainage (facultatif)")}<input value={f.referral} onChange={(e) => setF((x) => ({ ...x, referral: e.target.value.toUpperCase() }))} id="su-referral" autoCapitalize="characters" maxLength={12} placeholder="MTE-XXXXXX" className={inp} style={st} /></label>
         <input value={f.website} onChange={set("website")} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
+        {lifeLeft > 0 && (
+          <div className="grid grid-cols-2 gap-1.5">
+            <button type="button" onClick={() => setF((x) => ({ ...x, plan: "sub" }))} className="p-2 min-h-[56px] rounded-lg text-sm text-left" style={!lifetime ? { background: "#1B1F1C", color: "#F0ECE3" } : { background: "#FFFFFF", border: "1px solid #DCD5C6", color: "#1B1F1C" }}>
+              <b>Abonnement</b><span className="block text-[11px] opacity-80">Au mois, 3, 6 ou 12 mois</span>
+            </button>
+            <button type="button" onClick={() => setF((x) => ({ ...x, plan: "life" }))} className="p-2 min-h-[56px] rounded-lg text-sm text-left" style={lifetime ? { background: "#C08A3E", color: "#FFFFFF" } : { background: "#FFFFFF", border: "1px solid #C08A3E", color: "#1B1F1C" }}>
+              <b>Licence à vie</b><span className="block text-[11px] opacity-90">{(plans.lifetime.price || 0).toLocaleString("fr-FR")} FCFA une fois · {lifeLeft} restante{lifeLeft > 1 ? "s" : ""}</span>
+            </button>
+          </div>
+        )}
         <div>
-          {lab("Durée de l'abonnement")}
-          <div className="grid grid-cols-4 gap-1.5">
+          {!lifetime && lab("Durée de l'abonnement")}
+          {lifetime && <p className="text-xs" style={{ color: "#6B6558" }}>Paiement unique : toutes les fonctions Standard, sans abonnement mensuel. Les options Premium (à venir) restent payantes.</p>}
+          <div className="grid grid-cols-4 gap-1.5" style={lifetime ? { display: "none" } : undefined}>
             {(plans?.options || [1, 3, 6, 12]).map((m) => (
               <button key={m} type="button" onClick={() => setF((x) => ({ ...x, months: m }))} className="py-2 min-h-[44px] rounded-lg text-sm" style={f.months === m ? { background: "#1B1F1C", color: "#F0ECE3" } : { background: "#FFFFFF", border: "1px solid #DCD5C6", color: "#1B1F1C" }}>{m} mois</button>
             ))}
@@ -2369,7 +2395,7 @@ function MomoTab({ txs, setTxs, floats, setFloats, rates, setRates, isAdmin, sel
 }
 
 /* ---------- Mon compte MTE Money (carnet du commerce : abonnement, Mobile Money, parrainage ; aucun argent détenu par MTE Registre) ---------- */
-function MteMoneyAccount({ shopId, shopName, subEnd, momoEnabled, momoTx, momoFloats }) {
+function MteMoneyAccount({ shopId, shopName, subEnd, lifetime, momoEnabled, momoTx, momoFloats }) {
   const [ref, setRef] = useState(null);
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
@@ -2379,6 +2405,26 @@ function MteMoneyAccount({ shopId, shopName, subEnd, momoEnabled, momoTx, momoFl
       .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Erreur"); setRef(j); })
       .catch((e) => setErr(e.message || "Indisponible pour le moment."));
   }, [shopId]);
+  const [offer, setOffer] = useState(null); // { enabled, lifetime:{ price, left } }
+  const [lifeBusy, setLifeBusy] = useState(false);
+  const [lifeErr, setLifeErr] = useState("");
+  const realShop = !!shopId && shopId !== TEST_SHOP_CODE && !String(shopId).startsWith(DEMO_PREFIX);
+  useEffect(() => {
+    if (!realShop || lifetime) return;
+    fetch("/api/saspay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "info" }) })
+      .then((r) => r.json()).then(setOffer).catch(() => {});
+  }, [shopId, lifetime]);
+  const buyLifetime = async () => {
+    if (!window.confirm("Passer à la licence à vie ? Le paiement est unique et définitif.")) return;
+    setLifeBusy(true); setLifeErr("");
+    try {
+      const r = await fetch("/api/saspay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "create", shopId, lifetime: true }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Paiement impossible pour le moment.");
+      try { localStorage.setItem("wuri-payref", j.ref); } catch (e) {}
+      window.location.href = j.url;
+    } catch (e) { setLifeErr(e.message || "Paiement impossible pour le moment."); setLifeBusy(false); }
+  };
   const end = subEnd ? new Date(subEnd) : null;
   const daysLeft = end ? Math.ceil((end.getTime() - Date.now()) / 86400000) : null;
   const link = ref ? `${window.location.origin}/?parrain=${ref.refCode}` : "";
@@ -2397,11 +2443,22 @@ function MteMoneyAccount({ shopId, shopName, subEnd, momoEnabled, momoTx, momoFl
       </div>
       <div className={card} style={cs}>
         <div className="text-sm font-medium" style={{ color: "#1B1F1C" }}>Mon abonnement</div>
-        {end ? (
+        {lifetime ? (
+          <div className="text-sm" style={{ color: "#16A34A" }}>⭐ Licence à vie : accès Standard sans abonnement mensuel.</div>
+        ) : end ? (
           <div className="text-sm" style={{ color: daysLeft <= 7 ? "#DC4C3C" : "#16A34A" }}>
             {daysLeft > 0 ? `Actif jusqu'au ${end.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })} (${daysLeft} jour${daysLeft > 1 ? "s" : ""})` : "Abonnement expiré"}
           </div>
         ) : <div className="text-sm" style={{ color: "#6B6558" }}>Date non disponible.</div>}
+        {!lifetime && offer?.enabled && offer.lifetime?.left > 0 && (
+          <div className="pt-2 space-y-1">
+            <p className="text-xs" style={{ color: "#6B6558" }}>Offre de lancement : payez une seule fois et gardez l'accès Standard à vie. Il reste {offer.lifetime.left} licence{offer.lifetime.left > 1 ? "s" : ""}.</p>
+            <button onClick={buyLifetime} disabled={lifeBusy} className="w-full min-h-[44px] rounded-lg text-sm font-medium disabled:opacity-50" style={{ background: "#C08A3E", color: "#FFFFFF" }}>
+              {lifeBusy ? "Ouverture du paiement…" : `Licence à vie : ${fmt(offer.lifetime.price)} FCFA`}
+            </button>
+            {lifeErr && <p className="text-xs" style={{ color: "#DC4C3C" }} role="alert">{lifeErr}</p>}
+          </div>
+        )}
       </div>
       {momoEnabled && (
         <div className={card} style={cs}>
@@ -4506,7 +4563,7 @@ function ChangeGerantPassword({ shopId, adminPin, setAdminPin }) {
   );
 }
 
-function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRestore, onUpdatePerson, depots, onSaveDepots, onRenameDepot, categories, onSaveCategories, onRenameCategory, businessType, setBusinessType, isAdmin, currentUser, onLogout, sellers, onAddSeller, onRemoveSeller, onRenameSeller, onUpdateCommission, onUpdateSellerHourlyRate, onAddSellerLoan, onRepaySellerLoan, cashiers, onAddCashier, onRemoveCashier, onRenameCashier, onUpdateCashierHourlyRate, onAddCashierLoan, onRepayCashierLoan, onReset, hours, setHours, shopLocation, setShopLocation, shopLogoUrl, setShopLogoUrl, shopId, shopName, setShopName, onLeaveShop, sales, products, expenses, gerantEmail, setGerantEmail, alertPhones, setAlertPhones, loyaltyRate, setLoyaltyRate, receiptFormat, setReceiptFormat, shopChannel, setShopChannel, publicSlug, setPublicSlug, publicPhone, setPublicPhone, momoEnabled, setMomoEnabled, momoTx, momoFloats, subEnd, adminPin, setAdminPin, purchases, onAddPurchase, onDeletePurchase, closures, onAddClosure, clients, onEndService }) {
+function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRestore, onUpdatePerson, depots, onSaveDepots, onRenameDepot, categories, onSaveCategories, onRenameCategory, businessType, setBusinessType, isAdmin, currentUser, onLogout, sellers, onAddSeller, onRemoveSeller, onRenameSeller, onUpdateCommission, onUpdateSellerHourlyRate, onAddSellerLoan, onRepaySellerLoan, cashiers, onAddCashier, onRemoveCashier, onRenameCashier, onUpdateCashierHourlyRate, onAddCashierLoan, onRepayCashierLoan, onReset, hours, setHours, shopLocation, setShopLocation, shopLogoUrl, setShopLogoUrl, shopId, shopName, setShopName, onLeaveShop, sales, products, expenses, gerantEmail, setGerantEmail, alertPhones, setAlertPhones, loyaltyRate, setLoyaltyRate, receiptFormat, setReceiptFormat, shopChannel, setShopChannel, publicSlug, setPublicSlug, publicPhone, setPublicPhone, momoEnabled, setMomoEnabled, momoTx, momoFloats, subEnd, subLifetime, adminPin, setAdminPin, purchases, onAddPurchase, onDeletePurchase, closures, onAddClosure, clients, onEndService }) {
   const [page, setPage] = useState(null);
   const [legalDoc, setLegalDoc] = useState(null);
   useEffect(() => { try { window.scrollTo(0, 0); } catch (e) {} }, [page]);
@@ -4606,7 +4663,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
         </div>
       )}
 
-      {page === "compte" && <MteMoneyAccount shopId={shopId} shopName={shopName} subEnd={subEnd} momoEnabled={momoEnabled} momoTx={momoTx} momoFloats={momoFloats} />}
+      {page === "compte" && <MteMoneyAccount shopId={shopId} shopName={shopName} subEnd={subEnd} lifetime={subLifetime} momoEnabled={momoEnabled} momoTx={momoTx} momoFloats={momoFloats} />}
       {page === "business" && isAdmin && (
         <div className="rounded-lg p-3 flex items-center justify-between gap-3" style={{ background: "#FFFFFF", border: "1px solid #DCD5C6" }}>
           <div className="min-w-0">
@@ -5602,6 +5659,7 @@ function AppInner() {
   const [shopIdLoaded, setShopIdLoaded] = useState(false);
   const [subBlocked, setSubBlocked] = useState(false);
   const [subEnd, setSubEnd] = useState(null);
+  const [subLifetime, setSubLifetime] = useState(false);
 
   // Vérifie le statut d'abonnement du commerce : bloque intégralement l'accès
   // (y compris la connexion) dès que la période d'essai ou l'abonnement est expiré,
@@ -5618,6 +5676,7 @@ function AppInner() {
         const entry = st.found ? { subscriptionUntil: st.subscriptionUntil } : null;
         if (cancelled) return;
         setSubEnd(entry?.subscriptionUntil || null);
+        setSubLifetime(!!st.lifetime);
         if (!entry?.subscriptionUntil) {
           setSubBlocked(true);
         } else {
@@ -5665,6 +5724,17 @@ function AppInner() {
       setPayBusy(false);
     }
   };
+  const startLifetime = async () => {
+    setPayBusy(true); setPayMsg("");
+    try {
+      const j = await payCall({ action: "create", shopId, lifetime: true });
+      try { localStorage.setItem("wuri-payref", j.ref); } catch (e) {}
+      window.location.href = j.url;
+    } catch (e) {
+      setPayMsg(e.message || "Paiement impossible pour le moment.");
+      setPayBusy(false);
+    }
+  };
   // Au retour de la page de paiement (ou si l'onglet a été fermé avant la fin), on vérifie le paiement chez SasPay.
   useEffect(() => {
     let ref = "";
@@ -5679,7 +5749,7 @@ function AppInner() {
         if (j.paid) {
           try { localStorage.removeItem("wuri-payref"); } catch (e) {}
           try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {}
-          setPayMsg("✓ Paiement reçu, abonnement prolongé.");
+          setPayMsg("✓ Paiement reçu, merci !");
           setSubTick((n) => n + 1);
           return;
         }
@@ -6665,6 +6735,16 @@ function AppInner() {
               {payBusy ? "Ouverture du paiement…" : `Payer ${fmt(payInfo.price)} FCFA (${payInfo.months} mois) en ligne`}
             </button>
           )}
+          {payInfo?.enabled && payInfo.lifetime?.left > 0 && (
+            <button
+              onClick={startLifetime}
+              disabled={payBusy}
+              className="block w-full py-3 rounded-lg text-sm font-medium disabled:opacity-50"
+              style={{ background: "#FFFFFF", color: "#C08A3E", border: "1px solid #C08A3E" }}
+            >
+              {payBusy ? "Ouverture du paiement…" : `Licence à vie : ${fmt(payInfo.lifetime.price)} FCFA une fois (${payInfo.lifetime.left} restante${payInfo.lifetime.left > 1 ? "s" : ""})`}
+            </button>
+          )}
           {payMsg && <p className="text-xs" style={{ color: payMsg.startsWith("✓") ? "#16A34A" : "#DC4C3C" }}>{payMsg}</p>}
           <button
             onClick={() => setSubTick((n) => n + 1)}
@@ -6876,6 +6956,7 @@ function AppInner() {
             momoTx={momoTx}
             momoFloats={momoFloats}
             subEnd={subEnd}
+            subLifetime={subLifetime}
             lockMinutes={lockMinutes}
             setLockMinutes={setLockMinutes}
             backupInfo={backupInfo}

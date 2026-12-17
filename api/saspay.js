@@ -6,7 +6,7 @@
 //   saleInfo   → { shopId } → { enabled }                (ce commerce peut-il encaisser des ventes en ligne ?)
 //   createSale → { shopId, amount, label } → { url, ref } (lien de paiement d'une vente en boutique)
 import crypto from "node:crypto";
-import { cfg, db, saspay, settle, validCode, saleShops, REGISTRY_KEY } from "./_saspay.js";
+import { cfg, db, saspay, settle, validCode, saleShops, REGISTRY_KEY, LIFETIME_PRICE, lifetimeLeft } from "./_saspay.js";
 
 const TEST_SHOP_CODE = "TEST-MTE-DEV";
 const DEMO_PREFIX = "DEMO-";
@@ -31,7 +31,11 @@ export default async function handler(req, res) {
     const sid = String(body.shopId || "");
     return res.status(200).json({ enabled: baseOk && validCode(sid) && saleShops().includes(sid) });
   }
-  if (body.action === "info") return res.status(200).json({ enabled, price: enabled ? c.price : 0, months: c.months });
+  if (body.action === "info") {
+    let left = 0;
+    if (enabled) { try { const { rest, must } = db(c); const rr = await (await must(await rest(`kv_store?key=eq.${encodeURIComponent(REGISTRY_KEY)}&select=value`))).json(); left = lifetimeLeft(rr[0]?.value); } catch (e) {} }
+    return res.status(200).json({ enabled, price: enabled ? c.price : 0, months: c.months, lifetime: { price: LIFETIME_PRICE, left } });
+  }
   const isSaleAction = body.action === "createSale" || body.action === "status";
   if (!(isSaleAction ? baseOk : enabled)) return res.status(503).json({ error: "Paiement en ligne non configuré." });
 
@@ -48,14 +52,19 @@ export default async function handler(req, res) {
       const rows = await r.json();
       const shop = (Array.isArray(rows[0]?.value) ? rows[0].value : []).find((s) => s.code === shopId);
       if (!shop) return res.status(404).json({ error: "Commerce introuvable." });
+      const lifetime = body.lifetime === true;
+      if (lifetime) {
+        if (shop.lifetime) return res.status(409).json({ error: "Ce commerce a déjà la licence à vie." });
+        if (lifetimeLeft(rows[0]?.value) <= 0) return res.status(409).json({ error: "Les licences à vie sont toutes vendues." });
+      }
 
       const ref = crypto.randomBytes(16).toString("hex");
       const session = await saspay(c, "/checkout-sessions/", {
         method: "POST",
         body: JSON.stringify({
-          amount: c.price.toFixed(2),
+          amount: (lifetime ? LIFETIME_PRICE : c.price).toFixed(2),
           currency: "XOF",
-          description: `Abonnement ${c.months} mois — ${shopId}`,
+          description: lifetime ? `Licence à vie — ${shopId}` : `Abonnement ${c.months} mois — ${shopId}`,
           customer_email: c.email,
           customer_name: `Commerce ${shopId}`,
           country: "TG",
@@ -64,7 +73,7 @@ export default async function handler(req, res) {
         }),
       });
       if (!session.ok || !session.data?.checkout_url || !session.data?.id) return res.status(502).json({ error: "SasPay n'a pas pu créer le paiement. Réessaie plus tard." });
-      await must(await rest("saspay_pending", { method: "POST", body: JSON.stringify({ ref, session_id: String(session.data.id), shop_id: shopId, months: c.months, amount: c.price, currency: "XOF" }) }));
+      await must(await rest("saspay_pending", { method: "POST", body: JSON.stringify({ ref, session_id: String(session.data.id), shop_id: shopId, months: lifetime ? 1 : c.months, amount: lifetime ? LIFETIME_PRICE : c.price, currency: "XOF", ...(lifetime ? { label: "lf|Licence à vie" } : {}) }) }));
       return res.status(200).json({ url: session.data.checkout_url, ref });
     }
 
