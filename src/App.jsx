@@ -4466,59 +4466,156 @@ function LegalModal({ doc, onClose }) {
 }
 
 /* ---------- Menu des paramètres (style liste à icônes) ---------- */
-const SETTINGS_TITLES = { shop: "Informations du commerce", compte: "Mon compte MTE Money", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos" };
+const SETTINGS_TITLES = { shop: "Informations du commerce", compte: "Mon compte MTE Money", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos", fees: "Calculer les frais", limits: "Frais des opérateurs", help: "Aide et commentaires" };
+// Thème des paramètres (inspiré des applis Mobile Money : en-tête dégradé bleu→orange, fond bleu clair, cartes blanches arrondies)
+const THEME = { bg: "#E6F0FA", blue: "#0B5FA8", blueDark: "#08467D", orange: "#F28C28", card: "#FFFFFF", text: "#16212E", muted: "#5B6B7C", line: "#E3EAF2" };
+function shareApp() {
+  const url = "https://mte-registre.vercel.app";
+  const text = "Je gère mon commerce avec MTE Registre : ventes, stock, caisse, Mobile Money. Essaie la démo gratuite :";
+  if (navigator.share) navigator.share({ title: "MTE Registre", text, url }).catch(() => {});
+  else window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, "_blank", "noopener");
+}
+function FeeCalculator() {
+  const [op, setOp] = useState("moov");
+  const [amt, setAmt] = useState("");
+  const n = parseInt(String(amt).replace(/\D/g, ""), 10) || 0;
+  const grid = MOMO_WITHDRAW_FEES[op] || [];
+  const max = grid.length ? grid[grid.length - 1][0] : 0;
+  const fee = n > 0 && n <= max ? momoClientFee(op, "retrait", n) : null;
+  const fmt = (v) => Number(v).toLocaleString("fr-FR").replace(/\u202f/g, " ");
+  return (
+    <div className="rounded-2xl p-4 space-y-3" style={{ background: THEME.card, border: `1px solid ${THEME.line}` }}>
+      <div className="flex gap-2">
+        {MOMO_OPS.map((o) => (
+          <button key={o.id} type="button" onClick={() => setOp(o.id)} className="flex-1 min-h-[44px] rounded-xl text-sm font-medium" style={{ background: op === o.id ? THEME.blue : "#EEF3F9", color: op === o.id ? "#fff" : THEME.text }}>{o.label}</button>
+        ))}
+      </div>
+      <label className="block text-sm" style={{ color: THEME.muted }}>Montant du retrait (FCFA)
+        <input inputMode="numeric" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^\d ]/g, ""))} placeholder="Ex : 25 000" className="w-full mt-1 px-3 min-h-[48px] rounded-xl outline-none text-base" style={{ background: "#F4F8FC", border: `1px solid ${THEME.line}`, color: THEME.text }} />
+      </label>
+      <div className="rounded-xl p-4 text-center" style={{ background: "#FFF4E6", border: "1px solid #F5D3A6" }}>
+        {n === 0 ? <span className="text-sm" style={{ color: THEME.muted }}>Entre un montant pour voir les frais.</span>
+          : fee === null ? <span className="text-sm" style={{ color: "#B3321F" }}>Montant au-dessus du plafond ({fmt(max)} FCFA).</span>
+          : (<>
+            <div className="text-xs uppercase tracking-wide" style={{ color: THEME.muted }}>Frais de retrait</div>
+            <div className="text-3xl" style={{ fontFamily: "'Carlito', sans-serif", color: THEME.blueDark }}>{fmt(fee)} FCFA</div>
+            <div className="text-xs mt-1" style={{ color: THEME.muted }}>Le client reçoit {fmt(n)} · il est débité de {fmt(n + fee)} FCFA</div>
+          </>)}
+      </div>
+      <p className="text-[11px]" style={{ color: THEME.muted }}>Grilles indicatives : vérifie auprès de ton opérateur, elles peuvent changer.</p>
+    </div>
+  );
+}
+function FeeGrids() {
+  const [op, setOp] = useState("moov");
+  const grid = MOMO_WITHDRAW_FEES[op] || [];
+  const fmt = (v) => Number(v).toLocaleString("fr-FR").replace(/\u202f/g, " ");
+  return (
+    <div className="rounded-2xl p-4 space-y-3" style={{ background: THEME.card, border: `1px solid ${THEME.line}` }}>
+      <div className="flex gap-2">
+        {MOMO_OPS.map((o) => (
+          <button key={o.id} type="button" onClick={() => setOp(o.id)} className="flex-1 min-h-[44px] rounded-xl text-sm font-medium" style={{ background: op === o.id ? THEME.blue : "#EEF3F9", color: op === o.id ? "#fff" : THEME.text }}>{o.label}</button>
+        ))}
+      </div>
+      <div className="text-xs uppercase tracking-wide" style={{ color: THEME.muted }}>Frais de retrait par tranche</div>
+      <div>
+        {grid.map(([m, f], i) => (
+          <div key={m} className="flex justify-between py-2 text-sm" style={{ borderTop: i ? `1px solid ${THEME.line}` : "none", color: THEME.text }}>
+            <span>{i === 0 ? "Jusqu'à" : `${fmt(grid[i - 1][0] + 1)} à`} {fmt(m)}</span><b>{fmt(f)} FCFA</b>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+function HelpPage() {
+  const faqs = [
+    ["Comment ajouter un produit ?", "Onglet Stock, bouton « + ». Renseigne le nom, le prix et la quantité."],
+    ["Comment faire une vente ?", "Onglet Vente : touche les produits, choisis le paiement, puis valide."],
+    ["Je n'ai pas d'internet, que se passe-t-il ?", "Tu peux continuer à vendre : tout est enregistré sur ton téléphone et synchronisé au retour de la connexion."],
+    ["J'ai oublié mon mot de passe gérant", "Contacte le support par WhatsApp avec le code de ton commerce."],
+    ["Comment renouveler mon abonnement ?", "Réglages > Mon compte MTE Money, puis paye avec Mobile Money."],
+  ];
+  const wa = (m) => `https://wa.me/22871670258?text=${encodeURIComponent(m)}`;
+  return (
+    <div className="space-y-3">
+      <div className="rounded-2xl p-2" style={{ background: THEME.card, border: `1px solid ${THEME.line}` }}>
+        {faqs.map(([q, a], i) => (
+          <details key={q} className="px-2" style={{ borderTop: i ? `1px solid ${THEME.line}` : "none" }}>
+            <summary className="min-h-[48px] flex items-center text-sm cursor-pointer" style={{ color: THEME.text }}>{q}</summary>
+            <p className="pb-3 text-sm" style={{ color: THEME.muted }}>{a}</p>
+          </details>
+        ))}
+      </div>
+      <a href={wa("Bonjour, j'ai besoin d'aide avec MTE Registre.")} target="_blank" rel="noopener noreferrer" className="w-full min-h-[48px] rounded-xl text-sm font-medium flex items-center justify-center gap-2" style={{ background: THEME.blue, color: "#fff" }}><HelpCircle size={18} /> Écrire au support (WhatsApp)</a>
+      <a href={wa("Mon avis / suggestion sur MTE Registre : ")} target="_blank" rel="noopener noreferrer" className="w-full min-h-[48px] rounded-xl text-sm font-medium flex items-center justify-center gap-2" style={{ background: "#FFF4E6", color: "#9A4F00", border: "1px solid #F5D3A6" }}><Send size={18} /> Donner un commentaire</a>
+    </div>
+  );
+}
 function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onLegal, onEndService, onLogout, onLeaveShop }) {
   const Row = ({ icon: Icon, label, onClick, danger, href }) => {
     const inner = (
       <>
-        <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: danger ? "#B3321F14" : "#F0ECE3", color: danger ? "#B3321F" : "#1B1F1C" }}><Icon size={20} /></span>
-        <span className="flex-1 text-left text-base" style={{ color: danger ? "#B3321F" : "#1B1F1C" }}>{label}</span>
-        {!danger && <ChevronRight size={18} style={{ color: "#6B6558" }} />}
+        <span className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ background: danger ? "#B3321F14" : "#E6F0FA", color: danger ? "#B3321F" : THEME.blue }}><Icon size={20} /></span>
+        <span className="flex-1 text-left text-base" style={{ color: danger ? "#B3321F" : THEME.text }}>{label}</span>
+        {!danger && <ChevronRight size={18} style={{ color: THEME.muted }} />}
       </>
     );
-    const cls = "w-full min-h-[56px] flex items-center gap-4 px-1";
+    const cls = "w-full min-h-[56px] flex items-center gap-4 px-3";
     return href
       ? <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>{inner}</a>
       : <button type="button" onClick={onClick} className={cls}>{inner}</button>;
   };
-  const Sep = () => <div className="my-2" style={{ borderTop: "1px solid #DCD5C6" }} />;
+  const Card = ({ children }) => {
+    const kids = (Array.isArray(children) ? children : [children]).filter(Boolean);
+    return <div className="rounded-2xl overflow-hidden" style={{ background: THEME.card, border: `1px solid ${THEME.line}` }}>{kids.map((k, i) => <div key={i} style={{ borderTop: i ? `1px solid ${THEME.line}` : "none" }}>{k}</div>)}</div>;
+  };
   const initial = (shopName || "M").trim().charAt(0).toUpperCase();
   const roleLabel = currentUser?.role === "gerant" ? "Gérant" : currentUser?.role === "vendeur" ? "Vendeur" : currentUser?.role ? "Caissier" : "";
   return (
-    <div>
-      <div className="flex items-center gap-4 py-2">
+    <div className="rounded-3xl p-3 space-y-3" style={{ background: THEME.bg }}>
+      <div className="rounded-2xl p-4 flex items-center gap-4" style={{ background: `linear-gradient(135deg, ${THEME.blueDark} 0%, ${THEME.blue} 55%, ${THEME.orange} 130%)` }}>
         {shopLogoUrl
-          ? <img src={shopLogoUrl} alt="" className="w-16 h-16 rounded-full object-cover shrink-0" style={{ border: "1px solid #DCD5C6" }} />
-          : <span className="w-16 h-16 rounded-full flex items-center justify-center text-2xl shrink-0" style={{ background: "#1B1F1C", color: "#F0ECE3", fontFamily: "'Carlito', sans-serif" }}>{initial}</span>}
+          ? <img src={shopLogoUrl} alt="" className="w-16 h-16 rounded-full object-cover shrink-0" style={{ border: "2px solid #ffffffaa" }} />
+          : <span className="w-16 h-16 rounded-full flex items-center justify-center text-2xl shrink-0" style={{ background: "#ffffff", color: THEME.blueDark, fontFamily: "'Carlito', sans-serif" }}>{initial}</span>}
         <div className="min-w-0">
-          <div className="text-lg truncate" style={{ fontFamily: "'Carlito', sans-serif", color: "#1B1F1C" }}>{shopName || "Mon commerce"}</div>
-          <div className="text-sm truncate" style={{ color: "#6B6558" }}>{currentUser?.name}{roleLabel ? ` · ${roleLabel}` : ""}</div>
+          <div className="text-lg truncate" style={{ fontFamily: "'Carlito', sans-serif", color: "#fff" }}>{shopName || "Mon commerce"}</div>
+          <div className="text-sm truncate" style={{ color: "#ffffffd9" }}>{currentUser?.name}{roleLabel ? ` · ${roleLabel}` : ""}</div>
         </div>
       </div>
       {onEndService && (
-        <button onClick={onEndService} className="w-full min-h-[48px] rounded-xl text-sm flex items-center justify-center gap-2 mt-1" style={{ background: "#C08A3E1A", color: "#7A5C22", border: "1px solid #C08A3E66" }}><PenTool size={16} /> Terminer le service</button>
+        <button onClick={onEndService} className="w-full min-h-[48px] rounded-2xl text-sm flex items-center justify-center gap-2" style={{ background: "#FFF4E6", color: "#9A4F00", border: "1px solid #F5D3A6" }}><PenTool size={16} /> Terminer le service</button>
       )}
-      <Sep />
       {isAdmin && (
         <>
-          <Row icon={Banknote} label={SETTINGS_TITLES.compte} onClick={() => onOpen("compte")} />
-          <Row icon={Store} label={SETTINGS_TITLES.shop} onClick={() => onOpen("shop")} />
-          <Row icon={BarChart3} label={SETTINGS_TITLES.business} onClick={() => onOpen("business")} />
-          <Row icon={Users} label={SETTINGS_TITLES.team} onClick={() => onOpen("team")} />
-          <Sep />
-          <Row icon={Globe} label={SETTINGS_TITLES.online} onClick={() => onOpen("online")} />
-          <Row icon={Bell} label={SETTINGS_TITLES.alerts} onClick={() => onOpen("alerts")} />
-          <Row icon={ShieldCheck} label={SETTINGS_TITLES.security} onClick={() => onOpen("security")} />
-          <Sep />
+          <Card>
+            <Row icon={Banknote} label={SETTINGS_TITLES.compte} onClick={() => onOpen("compte")} />
+            <Row icon={Store} label={SETTINGS_TITLES.shop} onClick={() => onOpen("shop")} />
+            <Row icon={BarChart3} label={SETTINGS_TITLES.business} onClick={() => onOpen("business")} />
+            <Row icon={Users} label={SETTINGS_TITLES.team} onClick={() => onOpen("team")} />
+          </Card>
+          <Card>
+            <Row icon={Globe} label={SETTINGS_TITLES.online} onClick={() => onOpen("online")} />
+            <Row icon={Bell} label={SETTINGS_TITLES.alerts} onClick={() => onOpen("alerts")} />
+            <Row icon={ShieldCheck} label={SETTINGS_TITLES.security} onClick={() => onOpen("security")} />
+          </Card>
         </>
       )}
-      <Row icon={HelpCircle} label="Aide et support" href={`https://wa.me/22871670258?text=${encodeURIComponent("Bonjour, j'ai besoin d'aide avec MTE Registre.")}`} />
-      <Row icon={Info} label={SETTINGS_TITLES.about} onClick={() => onOpen("about")} />
-      <Row icon={Lock} label="Confidentialité" onClick={() => onLegal("privacy")} />
-      <Row icon={ClipboardList} label="Conditions générales" onClick={() => onLegal("terms")} />
-      <Sep />
-      {isAdmin && onLeaveShop && <Row icon={Repeat} label="Changer de commerce" onClick={onLeaveShop} />}
-      <Row icon={LogOut} label="Déconnexion" onClick={onLogout} danger />
+      <Card>
+        <Row icon={Smartphone} label={SETTINGS_TITLES.fees} onClick={() => onOpen("fees")} />
+        <Row icon={Receipt} label={SETTINGS_TITLES.limits} onClick={() => onOpen("limits")} />
+      </Card>
+      <Card>
+        <Row icon={HelpCircle} label={SETTINGS_TITLES.help} onClick={() => onOpen("help")} />
+        <Row icon={Send} label="Partager l'application" onClick={shareApp} />
+        <Row icon={Info} label={SETTINGS_TITLES.about} onClick={() => onOpen("about")} />
+        <Row icon={Lock} label="Confidentialité" onClick={() => onLegal("privacy")} />
+        <Row icon={ClipboardList} label="Conditions générales" onClick={() => onLegal("terms")} />
+      </Card>
+      <Card>
+        {isAdmin && onLeaveShop && <Row icon={Repeat} label="Changer de commerce" onClick={onLeaveShop} />}
+        <Row icon={LogOut} label="Déconnexion" onClick={onLogout} danger />
+      </Card>
     </div>
   );
 }
@@ -4663,6 +4760,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
         </div>
       )}
 
+      {page === "fees" && <FeeCalculator />}
+      {page === "limits" && <FeeGrids />}
+      {page === "help" && <HelpPage />}
       {page === "compte" && <MteMoneyAccount shopId={shopId} shopName={shopName} subEnd={subEnd} lifetime={subLifetime} momoEnabled={momoEnabled} momoTx={momoTx} momoFloats={momoFloats} />}
       {page === "business" && isAdmin && (
         <div className="rounded-lg p-3 flex items-center justify-between gap-3" style={{ background: "#FFFFFF", border: "1px solid #DCD5C6" }}>
