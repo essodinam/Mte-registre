@@ -4475,6 +4475,75 @@ function shareApp() {
   if (navigator.share) navigator.share({ title: "MTE Registre", text, url }).catch(() => {});
   else window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, "_blank", "noopener");
 }
+// Publicités internes (images dans /public/ads). act : "compte" | "fees" | "share" | "wa:message"
+const ADS_BANNER = [
+  { id: "b1", img: "/ads/b1-ventes.png", alt: "MTE Registre : ventes, stock et caisse", act: "share" },
+  { id: "b2", img: "/ads/b2-licence.png", alt: "Licence à vie 70 000 FCFA", act: "compte" },
+  { id: "b3", img: "/ads/b3-momo.png", alt: "Registre Mobile Money", act: "fees" },
+  { id: "b4", img: "/ads/b4-parrainage.png", alt: "Parrainage : mois offerts", act: "share" },
+  { id: "b5", img: "/ads/b5-horsligne.png", alt: "Vends même sans internet", act: "wa:Bonjour, je veux en savoir plus sur MTE Registre." },
+];
+const ADS_SPLASH = [
+  { id: "s1", img: "/ads/s1-licence.png", alt: "Licence à vie 70 000 FCFA", act: "compte" },
+  { id: "s2", img: "/ads/s2-general.png", alt: "MTE Registre", act: "share" },
+];
+let pendingSettingsPage = null;
+const adSafe = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignoré */ } },
+};
+function runAd(act, isAdmin, onGo) {
+  if (act === "share") return shareApp();
+  if (act === "compte") return isAdmin ? onGo("reglages", "compte") : onGo("reglages", "fees");
+  if (act === "fees") return onGo("reglages", "fees");
+  if (act.startsWith("wa:")) window.open(`https://wa.me/22871670258?text=${encodeURIComponent(act.slice(3))}`, "_blank", "noopener");
+}
+function AdBanner({ isAdmin, onGo }) {
+  const [i, setI] = useState(0);
+  const [hidden, setHidden] = useState(() => { try { return sessionStorage.getItem("mte_ad_hide") === "1"; } catch { return false; } });
+  useEffect(() => {
+    if (hidden) return undefined;
+    const t = setInterval(() => setI((x) => (x + 1) % ADS_BANNER.length), 5000);
+    return () => clearInterval(t);
+  }, [hidden]);
+  if (hidden) return null;
+  return (
+    <div className="relative rounded-2xl overflow-hidden mb-3" style={{ background: "#0B5FA8" }}>
+      <button type="button" onClick={() => runAd(ADS_BANNER[i].act, isAdmin, onGo)} className="block w-full" aria-label={ADS_BANNER[i].alt}>
+        <img src={ADS_BANNER[i].img} alt={ADS_BANNER[i].alt} className="w-full block" style={{ aspectRatio: "1200 / 480", objectFit: "cover" }} />
+      </button>
+      <button type="button" aria-label="Masquer les publicités" onClick={() => { try { sessionStorage.setItem("mte_ad_hide", "1"); } catch { /* ignoré */ } setHidden(true); }} className="absolute top-1 right-1 w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "#00000066", color: "#fff" }}><X size={16} /></button>
+      <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5 pointer-events-none">
+        {ADS_BANNER.map((a, k) => <span key={a.id} className="h-1.5 rounded-full" style={{ width: k === i ? 18 : 6, background: k === i ? "#fff" : "#ffffff88" }} />)}
+      </div>
+    </div>
+  );
+}
+function AdSplash({ isAdmin, onGo }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const [open, setOpen] = useState(() => adSafe.get("mte_ad_splash_day") !== today);
+  const [left, setLeft] = useState(5);
+  const ad = ADS_SPLASH[Math.floor(Date.now() / 86400000) % ADS_SPLASH.length];
+  useEffect(() => { if (open) adSafe.set("mte_ad_splash_day", today); }, [open, today]);
+  useEffect(() => {
+    if (!open || left <= 0) return undefined;
+    const t = setTimeout(() => setLeft((x) => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [open, left]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center" style={{ background: "#000000cc" }} role="dialog" aria-label="Publicité">
+      <div className="relative h-full max-h-[100dvh] w-full max-w-md flex items-center justify-center p-3">
+        <button type="button" onClick={() => { setOpen(false); runAd(ad.act, isAdmin, onGo); }} className="block max-h-full" aria-label={ad.alt}>
+          <img src={ad.img} alt={ad.alt} className="rounded-2xl" style={{ maxHeight: "92dvh", maxWidth: "100%", objectFit: "contain" }} />
+        </button>
+        <button type="button" disabled={left > 0} onClick={() => setOpen(false)} className="absolute top-5 right-5 min-h-[44px] px-4 rounded-full text-sm font-medium" style={{ background: "#000000aa", color: "#fff", border: "1px solid #ffffffaa" }}>
+          {left > 0 ? `Passer ${left} s` : "Passer ✕"}
+        </button>
+      </div>
+    </div>
+  );
+}
 function FeeCalculator() {
   const [op, setOp] = useState("moov");
   const [amt, setAmt] = useState("");
@@ -4661,7 +4730,12 @@ function ChangeGerantPassword({ shopId, adminPin, setAdminPin }) {
 }
 
 function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRestore, onUpdatePerson, depots, onSaveDepots, onRenameDepot, categories, onSaveCategories, onRenameCategory, businessType, setBusinessType, isAdmin, currentUser, onLogout, sellers, onAddSeller, onRemoveSeller, onRenameSeller, onUpdateCommission, onUpdateSellerHourlyRate, onAddSellerLoan, onRepaySellerLoan, cashiers, onAddCashier, onRemoveCashier, onRenameCashier, onUpdateCashierHourlyRate, onAddCashierLoan, onRepayCashierLoan, onReset, hours, setHours, shopLocation, setShopLocation, shopLogoUrl, setShopLogoUrl, shopId, shopName, setShopName, onLeaveShop, sales, products, expenses, gerantEmail, setGerantEmail, alertPhones, setAlertPhones, loyaltyRate, setLoyaltyRate, receiptFormat, setReceiptFormat, shopChannel, setShopChannel, publicSlug, setPublicSlug, publicPhone, setPublicPhone, momoEnabled, setMomoEnabled, momoTx, momoFloats, subEnd, subLifetime, adminPin, setAdminPin, purchases, onAddPurchase, onDeletePurchase, closures, onAddClosure, clients, onEndService }) {
-  const [page, setPage] = useState(null);
+  const [page, setPage] = useState(() => { const p = pendingSettingsPage; pendingSettingsPage = null; return p; });
+  useEffect(() => {
+    const h = () => { const p = pendingSettingsPage; pendingSettingsPage = null; if (p) setPage(p); };
+    window.addEventListener("mte-settings-page", h);
+    return () => window.removeEventListener("mte-settings-page", h);
+  }, []);
   const [legalDoc, setLegalDoc] = useState(null);
   useEffect(() => { try { window.scrollTo(0, 0); } catch (e) {} }, [page]);
   const [confirming, setConfirming] = useState(false);
@@ -7026,7 +7100,11 @@ function AppInner() {
         </div>
       )}
 
+      <AdSplash isAdmin={isAdmin} onGo={(t, p) => { pendingSettingsPage = p; window.dispatchEvent(new Event("mte-settings-page")); setTab(t); }} />
       <main className="max-w-lg md:max-w-3xl mx-auto px-4 pb-4">
+        {["vente", "stock", "clients", "historique", "dashboard", "reglages", "momo"].includes(tab) && (
+          <div className="pt-3"><AdBanner isAdmin={isAdmin} onGo={(t, p) => { pendingSettingsPage = p; window.dispatchEvent(new Event("mte-settings-page")); setTab(t); }} /></div>
+        )}
         {tab === "stock" && <StockTab alertPhones={alertPhones} canEdit={canStock} depots={depots} categories={categories} products={products} isAdmin={isAdmin} onOpenProduct={setModalProduct} onRequestGerant={() => { setCurrentUser(null); requestGerantLogin(); }} />}
         {tab === "vente" && <VenteTab categories={categories} products={products} cart={cart} setCart={setCart} onValidate={validateSale} clients={clients} onAddClient={addClient} shopName={shopName} shopId={shopId} />}
         {tab === "clients" && <ClientsTab shopName={shopName} clients={clients} sales={sales} isAdmin={isAdmin} onAddClient={addClient} onUpdateClient={updateClient} onRemoveClient={removeClient} onRecordPayment={recordClientPayment} loyaltyRate={loyaltyRate} />}
