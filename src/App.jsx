@@ -6177,15 +6177,21 @@ function AppInner() {
     return () => { cancelled = true; clearInterval(interval); };
   }, []);
 
-  // Déconnexion automatique dès que l'app quitte complètement le premier plan
-  // (fermeture réelle, ou passage en arrière-plan sur mobile) : au retour,
-  // l'utilisateur doit ressaisir ses identifiants — jamais de reconnexion
-  // automatique, même si le téléphone n'a pas été verrouillé entre-temps.
+  // Quand l'app quitte le premier plan (écran éteint, autre appli), on note l'heure.
+  // Au retour : si moins de 5 minutes se sont écoulées, la session continue ;
+  // sinon l'utilisateur doit ressaisir ses identifiants (jamais de reconnexion automatique).
+  const hiddenAtRef = useRef(0);
   useEffect(() => {
+    const GRACE_MS = 5 * 60 * 1000;
     const handleVisibility = () => {
       if (document.visibilityState === "hidden") {
+        hiddenAtRef.current = Date.now();
+      } else if (hiddenAtRef.current && Date.now() - hiddenAtRef.current >= GRACE_MS) {
+        hiddenAtRef.current = 0;
         setCurrentUser(null);
         setPendingUser(null);
+      } else {
+        hiddenAtRef.current = 0;
       }
     };
     document.addEventListener("visibilitychange", handleVisibility);
