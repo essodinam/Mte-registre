@@ -7,13 +7,13 @@ html, body, #root {
 }
 body {
   font-family: 'Inter', sans-serif;
-  color: #1B1F1C;
-  background-color: #F0ECE3;
+  color: #16212E;
+  background-color: #E6F0FA;
   /* Fond « gestion de commerce » : halos doré et sombre + motif d'icônes (caisse, panier, outils, graphique, reçu…) */
   background-image:
-    radial-gradient(900px 520px at 6% -6%, rgba(192, 138, 62, 0.26), transparent 62%),
-    radial-gradient(760px 560px at 104% 104%, rgba(27, 31, 28, 0.13), transparent 62%),
-    radial-gradient(520px 360px at 100% 0%, rgba(192, 138, 62, 0.10), transparent 70%),
+    radial-gradient(900px 520px at 6% -6%, rgba(11, 95, 168, 0.16), transparent 62%),
+    radial-gradient(760px 560px at 104% 104%, rgba(242, 140, 40, 0.14), transparent 62%),
+    radial-gradient(520px 360px at 100% 0%, rgba(242, 140, 40, 0.10), transparent 70%),
     url("/bg-pattern.svg"),
     url("/bg-sky.svg");
   background-size: auto, auto, auto, 300px 300px, 100% 380px;

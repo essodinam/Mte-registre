@@ -14,8 +14,8 @@ export default defineConfig({
         description: "Gestion de stock, ventes, paie et prise de service — Moïse Tech Énergie",
         start_url: "/",
         display: "standalone",
-        background_color: "#1B1F1C",
-        theme_color: "#1B1F1C",
+        background_color: "#E6F0FA",
+        theme_color: "#0B5FA8",
         lang: "fr",
         icons: [
           { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
