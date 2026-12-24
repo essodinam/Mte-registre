@@ -9,10 +9,10 @@ import { storage } from "./storage.js";
 /* ---------- Design tokens ----------
 Encre  : #E6F0FA (fond)
 Surface: #FFFFFF
-Laiton : #C2610A (accent primaire, prix / actions)
-Sauge  : #16A34A (accent secondaire, validations)
+Laiton : #A84F08 (accent primaire, prix / actions)
+Sauge  : #15803D (accent secondaire, validations)
 Parchemin: #16212E (texte principal)
-Rouille: #DC4C3C (alertes / stock bas)
+Rouille: #C23B2B (alertes / stock bas)
 Police unique : 'Carlito', sans-serif (titres, texte, chiffres)
 Signature : le "registre" — chaque ligne ressemble à une ligne de grand livre,
 avec reliure cousue sur le bord gauche.
@@ -280,7 +280,7 @@ function Logo({ size = 40, letter = WELCOME_LETTER }) {
       >
         {letter}
       </text>
-      <rect x="92" y="176" width="56" height="5" rx="2" fill="#C2610A" />
+      <rect x="92" y="176" width="56" height="5" rx="2" fill="#A84F08" />
     </svg>
   );
 }
@@ -389,7 +389,7 @@ function Ledger({ children }) {
   return (
     <div className="relative rounded-lg overflow-hidden" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
       <div className="absolute left-0 top-0 bottom-0 w-2" style={{
-        background: "repeating-linear-gradient(180deg, #C2610A 0 6px, transparent 6px 14px)",
+        background: "repeating-linear-gradient(180deg, #A84F08 0 6px, transparent 6px 14px)",
         opacity: 0.55,
       }} />
       <div className="pl-4">{children}</div>
@@ -400,7 +400,7 @@ function Ledger({ children }) {
 function Row({ n, children }) {
   return (
     <div className="flex items-center gap-3 py-3 pr-3 border-b last:border-b-0" style={{ borderColor: "#D5E2F022" }}>
-      <span className="text-xs w-6 text-right shrink-0" style={{ fontFamily: "'Carlito', sans-serif", color: "#16A34A" }}>
+      <span className="text-xs w-6 text-right shrink-0" style={{ fontFamily: "'Carlito', sans-serif", color: "#15803D" }}>
         {String(n).padStart(2, "0")}
       </span>
       {children}
@@ -412,9 +412,9 @@ function SyncBadge({ online, pendingCount }) {
   if (online && pendingCount === 0) return null;
   return (
     <div className="flex items-center gap-1.5 text-[10px] px-2 py-1 rounded-full" style={{
-      background: online ? "#C2610A1A" : "#DC4C3C1A",
-      color: online ? "#C2610A" : "#DC4C3C",
-      border: `1px solid ${online ? "#C2610A55" : "#DC4C3C55"}`,
+      background: online ? "#A84F081A" : "#C23B2B1A",
+      color: online ? "#A84F08" : "#C23B2B",
+      border: `1px solid ${online ? "#A84F0855" : "#C23B2B55"}`,
     }}>
       {online ? <RefreshCw size={11} className="animate-spin" /> : <WifiOff size={11} />}
       {online ? "Synchronisation…" : "Hors ligne"}
@@ -441,10 +441,10 @@ function PinPad({ title, subtitle, onSubmit, onCancel, error }) {
         </div>
         <div className="flex justify-center gap-3">
           {[0, 1, 2, 3].map((i) => (
-            <span key={i} className="w-3 h-3 rounded-full" style={{ background: i < pin.length ? "#C2610A" : "#D5E2F0" }} />
+            <span key={i} className="w-3 h-3 rounded-full" style={{ background: i < pin.length ? "#A84F08" : "#D5E2F0" }} />
           ))}
         </div>
-        {error && <p className="text-xs" style={{ color: "#DC4C3C" }}>{error}</p>}
+        {error && <p className="text-xs" style={{ color: "#C23B2B" }}>{error}</p>}
         <div className="grid grid-cols-3 gap-2">
           {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map((d, i) => (
             <button
@@ -527,7 +527,7 @@ function PasswordGate({ title, subtitle, onSubmit, onCancel, error, onBio }) {
           className="w-full px-4 py-3 rounded-lg text-center outline-none text-lg"
           style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E", fontFamily: "'Carlito', sans-serif" }}
         />
-        {error && <p className="text-xs" style={{ color: "#DC4C3C" }}>{error}</p>}
+        {error && <p className="text-xs" style={{ color: "#C23B2B" }}>{error}</p>}
         <button
           disabled={!value}
           onClick={() => onSubmit(value)}
@@ -537,8 +537,8 @@ function PasswordGate({ title, subtitle, onSubmit, onCancel, error, onBio }) {
           Valider
         </button>
         {onBio && (
-          <button onClick={onBio} className="w-full py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2" style={{ background: "#E6F0FA", color: "#16212E", border: "1px solid #C2610A" }}>
-            <ScanLine size={16} style={{ color: "#C2610A" }} /> Utiliser l'empreinte
+          <button onClick={onBio} className="w-full py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2" style={{ background: "#E6F0FA", color: "#16212E", border: "1px solid #A84F08" }}>
+            <ScanLine size={16} style={{ color: "#A84F08" }} /> Utiliser l'empreinte
           </button>
         )}
         <button onClick={onCancel} className="text-xs" style={{ color: "#5B6B7C" }}>Annuler</button>
@@ -594,7 +594,7 @@ function SignaturePad({ name, onSign, onCancel, title = "Signature de prise de s
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: "#00000099" }}>
       <div className="w-full max-w-sm rounded-2xl p-5 space-y-4" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
         <div className="text-center">
-          <PenTool size={20} style={{ color: "#C2610A" }} className="mx-auto" />
+          <PenTool size={20} style={{ color: "#A84F08" }} className="mx-auto" />
           <h3 style={{ fontFamily: "'Carlito', sans-serif", color: "#16212E" }} className="text-lg mt-1">{title}</h3>
           <p className="text-xs mt-1" style={{ color: "#5B6B7C" }}>{name} — {new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</p>
         </div>
@@ -615,7 +615,7 @@ function SignaturePad({ name, onSign, onCancel, title = "Signature de prise de s
             disabled={empty || confirming}
             onClick={confirm}
             className="flex-1 py-2.5 rounded-lg text-sm font-medium disabled:opacity-40 flex items-center justify-center gap-2"
-            style={{ background: "#C2610A", color: "#E6F0FA" }}
+            style={{ background: "#A84F08", color: "#E6F0FA" }}
           >
             {confirming ? (<><Loader2 size={15} className="animate-spin" /> Vérification…</>) : confirmLabel}
           </button>
@@ -708,14 +708,14 @@ function SelfiePad({ name, onSign, onCancel, title = "Selfie de prise de service
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: "#00000099" }}>
       <div className="w-full max-w-sm rounded-2xl p-5 space-y-3" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
         <div className="text-center">
-          <Camera size={20} style={{ color: "#C2610A" }} className="mx-auto" />
+          <Camera size={20} style={{ color: "#A84F08" }} className="mx-auto" />
           <h3 style={{ fontFamily: "'Carlito', sans-serif", color: "#16212E" }} className="text-lg mt-1">{title}</h3>
           <p className="text-xs mt-1" style={{ color: "#5B6B7C" }}>{name} — {new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</p>
         </div>
         {camError ? (
-          <div className="text-xs rounded-lg p-3 space-y-2" style={{ background: "#DC4C3C14", color: "#B23A2C" }}>
+          <div className="text-xs rounded-lg p-3 space-y-2" style={{ background: "#C23B2B14", color: "#B23A2C" }}>
             <p>La caméra n'est pas accessible. Autorise la caméra pour ce site dans ton navigateur, puis réessaie.</p>
-            <button onClick={startCamera} className="px-3 py-1.5 rounded-md text-xs" style={{ background: "#FFFFFF", border: "1px solid #DC4C3C", color: "#DC4C3C" }}>Réessayer</button>
+            <button onClick={startCamera} className="px-3 py-1.5 rounded-md text-xs" style={{ background: "#FFFFFF", border: "1px solid #C23B2B", color: "#C23B2B" }}>Réessayer</button>
           </div>
         ) : (
           <div className="mx-auto rounded-lg overflow-hidden" style={{ width: 225, height: 300, background: "#0B5FA8" }}>
@@ -734,24 +734,24 @@ function SelfiePad({ name, onSign, onCancel, title = "Selfie de prise de service
             <input type="number" inputMode="numeric" min="0" value={cash} onChange={(e) => setCash(e.target.value)} placeholder="0"
               className="w-full px-3 py-2 rounded-lg text-sm outline-none" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E" }} />
             {cashMode === "close" && (
-              <p className="text-xs" style={{ color: cashDiff == null ? "#5B6B7C" : cashDiff === 0 ? "#16A34A" : "#DC4C3C" }}>
+              <p className="text-xs" style={{ color: cashDiff == null ? "#5B6B7C" : cashDiff === 0 ? "#15803D" : "#C23B2B" }}>
                 Attendu : {Math.round(expectedCash).toLocaleString("fr-FR")} FCFA
                 {cashDiff != null && (cashDiff === 0 ? " — caisse juste ✓" : ` — écart : ${cashDiff > 0 ? "+" : "−"}${Math.abs(Math.round(cashDiff)).toLocaleString("fr-FR")} FCFA`)}
               </p>
             )}
           </div>
         )}
-        {error && <p className="text-xs text-center" style={{ color: "#DC4C3C" }}>{error}</p>}
+        {error && <p className="text-xs text-center" style={{ color: "#C23B2B" }}>{error}</p>}
         <div className="flex gap-2">
           {photo ? (
             <>
               <button onClick={retake} disabled={confirming} className="px-4 py-2.5 rounded-lg text-sm disabled:opacity-40" style={{ background: "#D5E2F0", color: "#16212E" }}>Reprendre</button>
-              <button onClick={confirm} disabled={confirming} className="flex-1 py-2.5 rounded-lg text-sm font-medium disabled:opacity-40 flex items-center justify-center gap-2" style={{ background: "#C2610A", color: "#E6F0FA" }}>
+              <button onClick={confirm} disabled={confirming} className="flex-1 py-2.5 rounded-lg text-sm font-medium disabled:opacity-40 flex items-center justify-center gap-2" style={{ background: "#A84F08", color: "#E6F0FA" }}>
                 {confirming ? (<><Loader2 size={15} className="animate-spin" /> Vérification…</>) : confirmLabel}
               </button>
             </>
           ) : (
-            <button onClick={snap} disabled={!ready} className="flex-1 py-2.5 rounded-lg text-sm font-medium disabled:opacity-40" style={{ background: "#C2610A", color: "#E6F0FA" }}>Prendre le selfie</button>
+            <button onClick={snap} disabled={!ready} className="flex-1 py-2.5 rounded-lg text-sm font-medium disabled:opacity-40" style={{ background: "#A84F08", color: "#E6F0FA" }}>Prendre le selfie</button>
           )}
         </div>
         {camError && (
@@ -800,12 +800,12 @@ function CategoryShowcase({ onPick }) {
 /* ---------- Espace développeur : liste de tous les commerces ---------- */
 /* ---------- Statut d'abonnement (suivi développeur) ---------- */
 function getSubscriptionStatus(subscriptionUntil, lifetime) {
-  if (lifetime) return { label: "Licence à vie", color: "#16A34A" };
+  if (lifetime) return { label: "Licence à vie", color: "#15803D" };
   if (!subscriptionUntil) return { label: "Abonnement non défini", color: "#5B6B7C" };
   const days = Math.ceil((new Date(subscriptionUntil) - new Date()) / 86400000);
-  if (days < 0) return { label: `En retard depuis ${Math.abs(days)}j`, color: "#DC4C3C" };
-  if (days <= 7) return { label: `Expire dans ${days}j`, color: "#C2610A" };
-  return { label: `À jour · jusqu'au ${new Date(subscriptionUntil).toLocaleDateString("fr-FR")}`, color: "#16A34A" };
+  if (days < 0) return { label: `En retard depuis ${Math.abs(days)}j`, color: "#C23B2B" };
+  if (days <= 7) return { label: `Expire dans ${days}j`, color: "#A84F08" };
+  return { label: `À jour · jusqu'au ${new Date(subscriptionUntil).toLocaleDateString("fr-FR")}`, color: "#15803D" };
 }
 
 function DevPanel({ onOpenShop, onClose }) {
@@ -964,12 +964,12 @@ function DevPanel({ onOpenShop, onClose }) {
           return (
             <div className="flex gap-2 text-[11px]">
               {overdue > 0 && (
-                <span className="px-2 py-1 rounded-full" style={{ background: "#DC4C3C1A", color: "#DC4C3C" }}>
+                <span className="px-2 py-1 rounded-full" style={{ background: "#C23B2B1A", color: "#C23B2B" }}>
                   {overdue} en retard
                 </span>
               )}
               {soon > 0 && (
-                <span className="px-2 py-1 rounded-full" style={{ background: "#C2610A1A", color: "#C2610A" }}>
+                <span className="px-2 py-1 rounded-full" style={{ background: "#A84F081A", color: "#A84F08" }}>
                   {soon} bientôt expiré{soon > 1 ? "s" : ""}
                 </span>
               )}
@@ -980,10 +980,10 @@ function DevPanel({ onOpenShop, onClose }) {
           onClick={() => onOpenShop(TEST_SHOP_CODE)}
           className="mx-auto flex flex-col items-center gap-1"
         >
-          <span className="flex items-center justify-center rounded-full" style={{ width: 56, height: 56, background: "#16A34A" }}>
+          <span className="flex items-center justify-center rounded-full" style={{ width: 56, height: 56, background: "#15803D" }}>
             <span className="text-2xl">🧪</span>
           </span>
-          <span style={{ color: "#16A34A" }} className="text-xs">Mode test</span>
+          <span style={{ color: "#15803D" }} className="text-xs">Mode test</span>
         </button>
         <button onClick={cleanDemos} className="mx-auto block text-[11px] px-3 py-1.5 rounded-full" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#5B6B7C" }}>
           🧹 Nettoyer les démos et le mode test
@@ -991,15 +991,15 @@ function DevPanel({ onOpenShop, onClose }) {
         {BIOMETRIC_SUPPORTED && (
           <div className="flex gap-2 justify-center text-xs" data-tick={bioTick}>
             {!adminBioLocal("dev") && typeof codeRef.current === "string" && (
-              <button onClick={enableBio} className="px-3 py-1.5 rounded-lg flex items-center gap-1" style={{ border: "1px solid #C2610A", color: "#16212E" }}><ScanLine size={13} style={{ color: "#C2610A" }} /> Activer l'empreinte ici</button>
+              <button onClick={enableBio} className="px-3 py-1.5 rounded-lg flex items-center gap-1" style={{ border: "1px solid #A84F08", color: "#16212E" }}><ScanLine size={13} style={{ color: "#A84F08" }} /> Activer l'empreinte ici</button>
             )}
             {typeof codeRef.current === "string" && (
               <button onClick={revokeBio} className="px-3 py-1.5 rounded-lg" style={{ border: "1px solid #D5E2F0", color: "#5B6B7C" }}>Retirer les empreintes</button>
             )}
           </div>
         )}
-        {busyMsg && <p className="text-xs text-center" style={{ color: busyMsg.startsWith("Échec") ? "#DC4C3C" : "#16A34A" }}>{busyMsg}</p>}
-        {loadError && <p className="text-xs" style={{ color: "#DC4C3C" }}>{loadError}</p>}
+        {busyMsg && <p className="text-xs text-center" style={{ color: busyMsg.startsWith("Échec") ? "#C23B2B" : "#15803D" }}>{busyMsg}</p>}
+        {loadError && <p className="text-xs" style={{ color: "#C23B2B" }}>{loadError}</p>}
         {shops && shops.length === 0 && !loadError && (
           <p className="text-xs" style={{ color: "#5B6B7C" }}>Aucun commerce enregistré pour l'instant.</p>
         )}
@@ -1010,7 +1010,7 @@ function DevPanel({ onOpenShop, onClose }) {
                 key={id}
                 onClick={() => setSortBy(id)}
                 className="flex-1 py-1.5 rounded-md text-xs"
-                style={{ background: sortBy === id ? "#C2610A22" : "#E6F0FA", border: `1px solid ${sortBy === id ? "#C2610A" : "#D5E2F0"}`, color: sortBy === id ? "#C2610A" : "#5B6B7C" }}
+                style={{ background: sortBy === id ? "#A84F0822" : "#E6F0FA", border: `1px solid ${sortBy === id ? "#A84F08" : "#D5E2F0"}`, color: sortBy === id ? "#A84F08" : "#5B6B7C" }}
               >
                 {label}
               </button>
@@ -1029,7 +1029,7 @@ function DevPanel({ onOpenShop, onClose }) {
               <div key={s.code} className="rounded-lg p-3" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
                 <div className="flex items-center justify-between">
                   <button onClick={() => onOpenShop(s.code)} className="text-left flex-1">
-                    <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A", letterSpacing: "0.1em" }} className="block text-sm">{s.code}</span>
+                    <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08", letterSpacing: "0.1em" }} className="block text-sm">{s.code}</span>
                     <span className="text-xs block mt-0.5" style={{ color: "#5B6B7C" }}>
                       {BUSINESS_TYPES[s.businessType]?.label || "Type non défini"}
                       {s.createdAt ? ` · créé le ${new Date(s.createdAt).toLocaleDateString("fr-FR")}` : ""}
@@ -1041,13 +1041,13 @@ function DevPanel({ onOpenShop, onClose }) {
                       </span>
                     )}
                     {stat && (
-                      <span className="text-xs block mt-0.5" style={{ color: stat.count > 0 ? "#16A34A" : "#5B6B7C" }}>
+                      <span className="text-xs block mt-0.5" style={{ color: stat.count > 0 ? "#15803D" : "#5B6B7C" }}>
                         {stat.count} vente{stat.count > 1 ? "s" : ""} · {fmt(stat.total)} FCFA
                         {stat.lastActivity ? ` · dernière activité il y a ${Math.floor((Date.now() - stat.lastActivity) / 86400000)}j` : " · jamais utilisé"}
                       </span>
                     )}
                   </button>
-                  <span style={{ color: "#16A34A" }} className="text-xs shrink-0 ml-2">Ouvrir →</span>
+                  <span style={{ color: "#15803D" }} className="text-xs shrink-0 ml-2">Ouvrir →</span>
                 </div>
                 <div className="flex items-center justify-between mt-2 pt-2" style={{ borderTop: "1px solid #D5E2F0" }}>
                   <span className="text-[11px]" style={{ color: status.color }}>{status.label}</span>
@@ -1058,13 +1058,13 @@ function DevPanel({ onOpenShop, onClose }) {
                     <button onClick={() => resetGerant(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#5B6B7C" }}>
                       Réinit. mot de passe
                     </button>
-                    <button onClick={() => deleteShop(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#DC4C3C1A", color: "#DC4C3C" }}>
+                    <button onClick={() => deleteShop(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#C23B2B1A", color: "#C23B2B" }}>
                       Supprimer
                     </button>
-                    <button onClick={() => extendOneMonth(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#16A34A1A", color: "#16A34A" }}>
+                    <button onClick={() => extendOneMonth(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#15803D1A", color: "#15803D" }}>
                       +1 mois
                     </button>
-                    <button onClick={() => toggleLifetime(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#C2610A1A", color: "#C2610A" }}>
+                    <button onClick={() => toggleLifetime(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#A84F081A", color: "#A84F08" }}>
                       {s.lifetime ? "Retirer à vie" : "À vie"}
                     </button>
                     <button onClick={() => { setEditingCode(isEditing ? null : s.code); setEditDateValue(s.subscriptionUntil ? new Date(s.subscriptionUntil).toISOString().slice(0, 10) : ""); }} className="text-[11px] px-2 py-1 rounded" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#5B6B7C" }}>
@@ -1081,7 +1081,7 @@ function DevPanel({ onOpenShop, onClose }) {
                       className="flex-1 text-xs rounded p-1.5"
                       style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}
                     />
-                    <button onClick={() => saveSubscription(s.code, editDateValue)} className="text-xs px-2 py-1.5 rounded" style={{ background: "#C2610A", color: "#E6F0FA" }}>
+                    <button onClick={() => saveSubscription(s.code, editDateValue)} className="text-xs px-2 py-1.5 rounded" style={{ background: "#A84F08", color: "#E6F0FA" }}>
                       OK
                     </button>
                   </div>
@@ -1163,7 +1163,7 @@ function SignupForm({ onBack, businessType }) {
           <h1 style={{ fontFamily: "'Carlito', sans-serif", color: "#16212E" }} className="text-xl mt-1">Créer mon commerce{businessType && BUSINESS_TYPES[businessType] ? ` — ${BUSINESS_TYPES[businessType].label}` : ""}</h1>
           <p className="text-xs mt-1" style={{ color: "#5B6B7C" }}>Remplis ton profil, paie ton abonnement : ton commerce est créé aussitôt.</p>
         </div>
-        {plans && !plans.enabled && <p className="text-sm text-center p-3 rounded-lg" style={{ background: "#DC4C3C1A", color: "#DC4C3C" }}>L'inscription en ligne n'est pas disponible pour le moment.</p>}
+        {plans && !plans.enabled && <p className="text-sm text-center p-3 rounded-lg" style={{ background: "#C23B2B1A", color: "#C23B2B" }}>L'inscription en ligne n'est pas disponible pour le moment.</p>}
         <div className="grid grid-cols-2 gap-2">
           <label>{lab("Prénom *")}<input value={f.firstName} onChange={set("firstName")} id="su-firstName" aria-invalid={errField === "firstName"} autoComplete="given-name" maxLength={40} className={inp} style={{ ...st, ...bad("firstName") }} />{fe("firstName")}</label>
           <label>{lab("Nom *")}<input value={f.lastName} onChange={set("lastName")} id="su-lastName" aria-invalid={errField === "lastName"} autoComplete="family-name" maxLength={40} className={inp} style={{ ...st, ...bad("lastName") }} />{fe("lastName")}</label>
@@ -1191,7 +1191,7 @@ function SignupForm({ onBack, businessType }) {
             <button type="button" onClick={() => setF((x) => ({ ...x, plan: "sub" }))} className="p-2 min-h-[56px] rounded-lg text-sm text-left" style={!lifetime ? { background: "#0B5FA8", color: "#E6F0FA" } : { background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}>
               <b>Abonnement</b><span className="block text-[11px] opacity-80">Au mois, 3, 6 ou 12 mois</span>
             </button>
-            <button type="button" onClick={() => setF((x) => ({ ...x, plan: "life" }))} className="p-2 min-h-[56px] rounded-lg text-sm text-left" style={lifetime ? { background: "#C2610A", color: "#FFFFFF" } : { background: "#FFFFFF", border: "1px solid #C2610A", color: "#16212E" }}>
+            <button type="button" onClick={() => setF((x) => ({ ...x, plan: "life" }))} className="p-2 min-h-[56px] rounded-lg text-sm text-left" style={lifetime ? { background: "#A84F08", color: "#FFFFFF" } : { background: "#FFFFFF", border: "1px solid #A84F08", color: "#16212E" }}>
               <b>Licence à vie</b><span className="block text-[11px] opacity-90">{(plans.lifetime.price || 0).toLocaleString("fr-FR")} FCFA une fois · {lifeLeft} restante{lifeLeft > 1 ? "s" : ""}</span>
             </button>
           </div>
@@ -1278,7 +1278,7 @@ function ShopScreen({ onCreate, onJoin, onDevOpen, onDemo, knownShops, onForget,
                     className="w-full pl-3 pr-10 py-2.5 rounded-lg text-left flex items-center justify-between text-sm"
                     style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}
                   >
-                    <span className="flex items-center gap-2"><Repeat size={13} style={{ color: "#C2610A" }} /> {s.label || s.code}</span>
+                    <span className="flex items-center gap-2"><Repeat size={13} style={{ color: "#A84F08" }} /> {s.label || s.code}</span>
                     <span className="text-xs" style={{ color: "#5B6B7C", fontFamily: "'Carlito', sans-serif" }}>{s.code}</span>
                   </button>
                   <button
@@ -1295,7 +1295,7 @@ function ShopScreen({ onCreate, onJoin, onDevOpen, onDemo, knownShops, onForget,
           </div>
         )}
         <div className="space-y-2">
-          <button onClick={() => setMode("join")} className="w-full p-4 rounded-lg text-left flex items-center gap-3" style={{ background: "#C2610A1A", border: "1px solid #C2610A55", color: "#16212E" }}>
+          <button onClick={() => setMode("join")} className="w-full p-4 rounded-lg text-left flex items-center gap-3" style={{ background: "#A84F081A", border: "1px solid #A84F0855", color: "#16212E" }}>
             <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: "#0B5FA8", color: "#E6F0FA" }}><User size={16} /></span>
             <span>
               <span style={{ fontFamily: "'Carlito', sans-serif" }} className="block">Rejoindre un commerce</span>
@@ -1308,7 +1308,7 @@ function ShopScreen({ onCreate, onJoin, onDevOpen, onDemo, knownShops, onForget,
         </div>
         <div className="flex items-center justify-center gap-3 pt-3" style={{ borderTop: "1px solid #D5E2F0" }}>
           {onDemo && (
-            <button onClick={onDemo} aria-label="Essayer la démo" title="Démo" className="w-11 h-11 rounded-full flex items-center justify-center" style={{ background: "#C2610A1A", color: "#C2610A", border: "1px solid #C2610A66" }}>
+            <button onClick={onDemo} aria-label="Essayer la démo" title="Démo" className="w-11 h-11 rounded-full flex items-center justify-center" style={{ background: "#A84F081A", color: "#A84F08", border: "1px solid #A84F0866" }}>
               <Sparkles size={16} />
             </button>
           )}
@@ -1337,11 +1337,11 @@ function ShopCodeReveal({ code, onContinue }) {
           <h3 style={{ fontFamily: "'Carlito', sans-serif", color: "#16212E" }} className="text-lg">Ton commerce est créé</h3>
           <p className="text-xs mt-1" style={{ color: "#5B6B7C" }}>Note ce code : il te servira à connecter tes autres appareils et employés à ce même registre.</p>
         </div>
-        <div className="py-3 rounded-lg text-xl tracking-[0.3em]" style={{ background: "#E6F0FA", border: "1px solid #C2610A55", color: "#8A4A0A", fontFamily: "'Carlito', sans-serif" }}>
+        <div className="py-3 rounded-lg text-xl tracking-[0.3em]" style={{ background: "#E6F0FA", border: "1px solid #A84F0855", color: "#8A4A0A", fontFamily: "'Carlito', sans-serif" }}>
           {code}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <a href={`https://wa.me/?text=${encodeURIComponent(`Mon code de commerce MTE Registre : ${code}`)}`} target="_blank" rel="noreferrer" className="py-2 rounded-lg text-xs font-medium" style={{ background: "#16A34A1A", color: "#15803D", border: "1px solid #16A34A55" }}>Envoyer par WhatsApp</a>
+          <a href={`https://wa.me/?text=${encodeURIComponent(`Mon code de commerce MTE Registre : ${code}`)}`} target="_blank" rel="noreferrer" className="py-2 rounded-lg text-xs font-medium" style={{ background: "#15803D1A", color: "#15803D", border: "1px solid #15803D55" }}>Envoyer par WhatsApp</a>
           <a href={`mailto:?subject=${encodeURIComponent("Mon code de commerce MTE Registre")}&body=${encodeURIComponent(`Mon code de commerce : ${code}`)}`} className="py-2 rounded-lg text-xs font-medium" style={{ background: "#FFFFFF", color: "#16212E", border: "1px solid #D5E2F0" }}>Envoyer par e-mail</a>
         </div>
         <p className="text-[10px]" style={{ color: "#8A4A0A" }}>Tu pourras le retrouver plus tard dans Réglages.</p>
@@ -1371,9 +1371,9 @@ function LoginScreen({ sellers, cashiers, onPickGerant, onPickVendeur, onPickCai
           <button
             onClick={onPickGerant}
             className="relative aspect-square rounded-xl flex flex-col items-center justify-center gap-2 p-3 text-center"
-            style={{ background: "#C2610A1A", border: "2px solid #C2610A", color: "#16212E" }}
+            style={{ background: "#A84F081A", border: "2px solid #A84F08", color: "#16212E" }}
           >
-            {biometricCreds?.["gerant"] && <ScanLine size={13} className="absolute top-2 right-2" style={{ color: "#C2610A" }} />}
+            {biometricCreds?.["gerant"] && <ScanLine size={13} className="absolute top-2 right-2" style={{ color: "#A84F08" }} />}
             <Lock size={22} style={{ color: "#8A4A0A" }} />
             <span style={{ fontFamily: "'Carlito', sans-serif" }} className="text-sm font-semibold">Gérant</span>
           </button>
@@ -1384,7 +1384,7 @@ function LoginScreen({ sellers, cashiers, onPickGerant, onPickVendeur, onPickCai
               className="relative aspect-square rounded-xl flex flex-col items-center justify-center gap-2 p-3 text-center"
               style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}
             >
-              {biometricCreds?.[`vendeur:${s.id}`] && <ScanLine size={13} className="absolute top-2 right-2" style={{ color: "#C2610A" }} />}
+              {biometricCreds?.[`vendeur:${s.id}`] && <ScanLine size={13} className="absolute top-2 right-2" style={{ color: "#A84F08" }} />}
               <User size={22} style={{ color: "#5B6B7C" }} />
               <span style={{ fontFamily: "'Carlito', sans-serif" }} className="text-sm font-semibold">{s.name}</span>
             </button>
@@ -1396,7 +1396,7 @@ function LoginScreen({ sellers, cashiers, onPickGerant, onPickVendeur, onPickCai
               className="relative aspect-square rounded-xl flex flex-col items-center justify-center gap-2 p-3 text-center"
               style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}
             >
-              {biometricCreds?.[`caissier:${c.id}`] && <ScanLine size={13} className="absolute top-2 right-2" style={{ color: "#C2610A" }} />}
+              {biometricCreds?.[`caissier:${c.id}`] && <ScanLine size={13} className="absolute top-2 right-2" style={{ color: "#A84F08" }} />}
               <Receipt size={22} style={{ color: "#5B6B7C" }} />
               <span style={{ fontFamily: "'Carlito', sans-serif" }} className="text-sm font-semibold">{c.name}</span>
               <span className="text-[10px] -mt-1.5" style={{ color: "#8A4A0A" }}>Caissier</span>
@@ -1427,7 +1427,7 @@ function CategoryChips({ categories, value, onChange, counts }) {
         key={val}
         onClick={() => onChange(val)}
         className="shrink-0 px-3 py-1.5 rounded-full text-xs whitespace-nowrap"
-        style={{ background: active ? "#C2610A" : "#E6F0FA", color: active ? "#FFFFFF" : "#16212E", border: `1px solid ${active ? "#C2610A" : "#D5E2F0"}` }}
+        style={{ background: active ? "#A84F08" : "#E6F0FA", color: active ? "#FFFFFF" : "#16212E", border: `1px solid ${active ? "#A84F08" : "#D5E2F0"}` }}
       >
         {label}{count != null ? ` (${count})` : ""}
       </button>
@@ -1470,19 +1470,19 @@ function StockTab({ products, isAdmin, canEdit, onOpenProduct, onRequestGerant, 
   return (
     <div className="space-y-4">
       {expiring.length > 0 && (
-        <div className="rounded-lg p-3 flex items-start gap-2" style={{ background: "#C2610A1A", border: "1px solid #C2610A55" }}>
-          <CalendarClock size={18} style={{ color: "#C2610A" }} className="shrink-0 mt-0.5" />
+        <div className="rounded-lg p-3 flex items-start gap-2" style={{ background: "#A84F081A", border: "1px solid #A84F0855" }}>
+          <CalendarClock size={18} style={{ color: "#A84F08" }} className="shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0 text-sm" style={{ color: "#16212E" }}>
-            <span className="font-semibold" style={{ color: "#C2610A" }}>{expiring.length} article{expiring.length > 1 ? "s" : ""}</span> proche{expiring.length > 1 ? "s" : ""} de la péremption : {expiring.map((p) => `${p.name} (${daysUntil(p.expiryDate) < 0 ? "expiré" : `${daysUntil(p.expiryDate)}j`})`).join(", ")}
+            <span className="font-semibold" style={{ color: "#A84F08" }}>{expiring.length} article{expiring.length > 1 ? "s" : ""}</span> proche{expiring.length > 1 ? "s" : ""} de la péremption : {expiring.map((p) => `${p.name} (${daysUntil(p.expiryDate) < 0 ? "expiré" : `${daysUntil(p.expiryDate)}j`})`).join(", ")}
           </div>
         </div>
       )}
       {lowStock.length > 0 && (
-        <div className="rounded-lg p-3 flex items-start gap-2" style={{ background: "#DC4C3C1A", border: "1px solid #DC4C3C55" }}>
-          <AlertTriangle size={18} style={{ color: "#DC4C3C" }} className="shrink-0 mt-0.5" />
+        <div className="rounded-lg p-3 flex items-start gap-2" style={{ background: "#C23B2B1A", border: "1px solid #C23B2B55" }}>
+          <AlertTriangle size={18} style={{ color: "#C23B2B" }} className="shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
             <div style={{ color: "#16212E" }} className="text-sm">
-              <span className="font-semibold" style={{ color: "#DC4C3C" }}>{lowStock.length} article{lowStock.length > 1 ? "s" : ""}</span> en stock bas : {lowStock.map((p) => p.name).join(", ")}
+              <span className="font-semibold" style={{ color: "#C23B2B" }}>{lowStock.length} article{lowStock.length > 1 ? "s" : ""}</span> en stock bas : {lowStock.map((p) => p.name).join(", ")}
             </div>
             {isAdmin && (
               <div className="mt-1.5 flex flex-col items-start gap-1">
@@ -1511,7 +1511,7 @@ function StockTab({ products, isAdmin, canEdit, onOpenProduct, onRequestGerant, 
           <button
             onClick={() => onOpenProduct({})}
             className="hidden md:flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium shrink-0"
-            style={{ background: "#C2610A", color: "#FFFFFF" }}
+            style={{ background: "#A84F08", color: "#FFFFFF" }}
           >
             <Plus size={16} /> Ajouter un article
           </button>
@@ -1523,13 +1523,13 @@ function StockTab({ products, isAdmin, canEdit, onOpenProduct, onRequestGerant, 
       {isAdmin && filtered.length > 0 && (
         <div className="flex items-center justify-between text-xs px-1" style={{ color: "#5B6B7C" }}>
           <span>{catFilter || "Tous les articles"} · {filtered.length} article{filtered.length > 1 ? "s" : ""}</span>
-          <span style={{ color: "#C2610A", fontWeight: 600 }}>Valeur du stock : {fmt(catValue)} FCFA</span>
+          <span style={{ color: "#A84F08", fontWeight: 600 }}>Valeur du stock : {fmt(catValue)} FCFA</span>
         </div>
       )}
 
       <Ledger>
         {filtered.length === 0 ? (
-          <div className="py-10 text-center text-sm" style={{ color: "#16A34A99" }}>
+          <div className="py-10 text-center text-sm" style={{ color: "#15803D99" }}>
             Aucun article. {canEdit ? "Ajoute ton premier produit avec le bouton +." : "Le gérant n'a pas encore ajouté d'articles."}
           </div>
         ) : (
@@ -1543,16 +1543,16 @@ function StockTab({ products, isAdmin, canEdit, onOpenProduct, onRequestGerant, 
                   <div className="min-w-0">
                     <div style={{ color: "#16212E", fontFamily: "'Carlito', sans-serif" }} className="text-[15px] flex items-center gap-1.5">
                       {p.name}
-                      {p.hasCodes && <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: "#C2610A22", color: "#C2610A" }}>🔑 codes</span>}
+                      {p.hasCodes && <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: "#A84F0822", color: "#A84F08" }}>🔑 codes</span>}
                     </div>
                     <div className="text-xs mt-0.5" style={{ color: "#5B6B7C" }}>{p.category}{productMeta(p) ? ` · ${productMeta(p)}` : ""}{depotsAll.length > 1 ? ` · ${depotOf(p)}` : ""}</div>
                   </div>
                 </div>
                 <div className="text-right">
-                  <div style={{ fontFamily: "'Carlito', sans-serif", color: !p.isService && p.stock <= p.threshold ? "#DC4C3C" : "#16212E" }} className="text-sm">
+                  <div style={{ fontFamily: "'Carlito', sans-serif", color: !p.isService && p.stock <= p.threshold ? "#C23B2B" : "#16212E" }} className="text-sm">
                     {p.isService ? "Prestation" : `${p.stock} ${p.unit}`}
                   </div>
-                  <div style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="text-xs mt-0.5">
+                  <div style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="text-xs mt-0.5">
                     {fmt(p.price)} FCFA
                   </div>
                 </div>
@@ -1563,7 +1563,7 @@ function StockTab({ products, isAdmin, canEdit, onOpenProduct, onRequestGerant, 
       </Ledger>
 
       {!canEdit && (
-        <button onClick={onRequestGerant} className="w-full flex items-center justify-center gap-2 text-xs py-2" style={{ color: "#16A34A" }}>
+        <button onClick={onRequestGerant} className="w-full flex items-center justify-center gap-2 text-xs py-2" style={{ color: "#15803D" }}>
           <Lock size={12} /> Ajout et modification réservés au gérant et au magasinier
         </button>
       )}
@@ -1651,15 +1651,15 @@ function ProductModal({ product, businessType, categories, depots, canDelete, sh
                 )}
               </div>
               <div className="flex-1 space-y-1.5">
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs cursor-pointer" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#C2610A" }}>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs cursor-pointer" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#A84F08" }}>
                   {photoUploading ? <Loader2 size={13} className="animate-spin" /> : <Package size={13} />}
                   {photoUploading ? "Envoi en cours…" : form.photoUrl ? "Changer la photo" : "Ajouter une photo"}
                   <input type="file" accept="image/*" capture="environment" onChange={handlePhotoChange} disabled={photoUploading} className="hidden" />
                 </label>
                 {form.photoUrl && !photoUploading && (
-                  <button onClick={removePhoto} className="block text-xs" style={{ color: "#DC4C3C" }}>Retirer la photo</button>
+                  <button onClick={removePhoto} className="block text-xs" style={{ color: "#C23B2B" }}>Retirer la photo</button>
                 )}
-                {photoError && <p className="text-xs" style={{ color: "#DC4C3C" }}>{photoError}</p>}
+                {photoError && <p className="text-xs" style={{ color: "#C23B2B" }}>{photoError}</p>}
               </div>
             </div>
           </div>
@@ -1673,7 +1673,7 @@ function ProductModal({ product, businessType, categories, depots, canDelete, sh
 
           <div>
             <label className="text-xs" style={{ color: "#5B6B7C" }}>Référence {needsRef ? "(obligatoire pour les carreaux)" : "(optionnel)"}</label>
-            <input value={form.reference || ""} onChange={(e) => set("reference", e.target.value)} placeholder="Ex. CB-6060-12, beige brillant 60x60" className="w-full mt-1 px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#E6F0FA", border: `1px solid ${needsRef && !String(form.reference || "").trim() ? "#DC4C3C" : "#D5E2F0"}`, color: "#16212E" }} />
+            <input value={form.reference || ""} onChange={(e) => set("reference", e.target.value)} placeholder="Ex. CB-6060-12, beige brillant 60x60" className="w-full mt-1 px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#E6F0FA", border: `1px solid ${needsRef && !String(form.reference || "").trim() ? "#C23B2B" : "#D5E2F0"}`, color: "#16212E" }} />
           </div>
 
           {needsRef && (
@@ -1699,11 +1699,11 @@ function ProductModal({ product, businessType, categories, depots, canDelete, sh
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs" style={{ color: "#5B6B7C" }}>Marque (obligatoire)</label>
-                  <input value={form.brand || ""} onChange={(e) => set("brand", e.target.value)} placeholder="Ex. Hisense" className="w-full mt-1 px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#E6F0FA", border: `1px solid ${!String(form.brand || "").trim() ? "#DC4C3C" : "#D5E2F0"}`, color: "#16212E" }} />
+                  <input value={form.brand || ""} onChange={(e) => set("brand", e.target.value)} placeholder="Ex. Hisense" className="w-full mt-1 px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#E6F0FA", border: `1px solid ${!String(form.brand || "").trim() ? "#C23B2B" : "#D5E2F0"}`, color: "#16212E" }} />
                 </div>
                 <div>
                   <label className="text-xs" style={{ color: "#5B6B7C" }}>Modèle (obligatoire)</label>
-                  <input value={form.model || ""} onChange={(e) => set("model", e.target.value)} placeholder="Ex. RS-60" className="w-full mt-1 px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#E6F0FA", border: `1px solid ${!String(form.model || "").trim() ? "#DC4C3C" : "#D5E2F0"}`, color: "#16212E" }} />
+                  <input value={form.model || ""} onChange={(e) => set("model", e.target.value)} placeholder="Ex. RS-60" className="w-full mt-1 px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#E6F0FA", border: `1px solid ${!String(form.model || "").trim() ? "#C23B2B" : "#D5E2F0"}`, color: "#16212E" }} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -1830,7 +1830,7 @@ function ProductModal({ product, businessType, categories, depots, canDelete, sh
             <div className="space-y-2">
               <div className="rounded-lg p-3 flex items-center justify-between text-sm" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
                 <span style={{ color: "#5B6B7C" }}>Codes disponibles</span>
-                <span style={{ fontFamily: "'Carlito', sans-serif", color: unusedCount === 0 ? "#DC4C3C" : "#16A34A" }}>{unusedCount} dispo · {usedCount} vendus</span>
+                <span style={{ fontFamily: "'Carlito', sans-serif", color: unusedCount === 0 ? "#C23B2B" : "#15803D" }}>{unusedCount} dispo · {usedCount} vendus</span>
               </div>
               <div>
                 <label className="text-xs" style={{ color: "#5B6B7C" }}>Ajouter des codes (un par ligne)</label>
@@ -1846,7 +1846,7 @@ function ProductModal({ product, businessType, categories, depots, canDelete, sh
                   onClick={addCodes}
                   disabled={!newCodesText.trim()}
                   className="w-full mt-2 py-2 rounded-md text-sm font-medium disabled:opacity-40"
-                  style={{ background: "#C2610A", color: "#FFFFFF" }}
+                  style={{ background: "#A84F08", color: "#FFFFFF" }}
                 >
                   Ajouter ces codes au stock
                 </button>
@@ -1872,7 +1872,7 @@ function ProductModal({ product, businessType, categories, depots, canDelete, sh
 
         <div className="flex gap-2 pt-2">
           {!isNew && canDelete && (
-            <button onClick={() => onDelete(form.id)} className="px-4 py-2.5 rounded-lg flex items-center gap-2 text-sm" style={{ background: "#DC4C3C1A", color: "#DC4C3C", border: "1px solid #DC4C3C55" }}>
+            <button onClick={() => onDelete(form.id)} className="px-4 py-2.5 rounded-lg flex items-center gap-2 text-sm" style={{ background: "#C23B2B1A", color: "#C23B2B", border: "1px solid #C23B2B55" }}>
               <Trash2 size={16} /> Supprimer
             </button>
           )}
@@ -1880,7 +1880,7 @@ function ProductModal({ product, businessType, categories, depots, canDelete, sh
             disabled={!valid}
             onClick={() => onSave({ ...form, warrantyMonths: form.warrantyMonths === "" || form.warrantyMonths == null ? null : parseInt(form.warrantyMonths) || null, rollLength: form.rollLength === "" || form.rollLength == null ? null : parseFloat(form.rollLength) || null, m2PerBox: form.m2PerBox === "" || form.m2PerBox == null ? null : parseFloat(form.m2PerBox) || null, price: parseFloat(form.price) || 0, costPrice: form.costPrice === "" || form.costPrice == null ? null : parseFloat(form.costPrice) || 0, stock: form.isService ? 999999 : form.hasCodes ? unusedCount : (form.decimal ? round3(parseFloat(form.stock) || 0) : (parseInt(form.stock) || 0)), wholesalePrice: form.wholesalePrice === "" || form.wholesalePrice == null ? null : parseFloat(form.wholesalePrice) || null, depot: form.depot || (depots && depots[0]) || "", threshold: form.isService ? 0 : form.decimal ? (parseFloat(form.threshold) || 0) : (parseInt(form.threshold) || 0), unit: form.hasCodes ? "code" : form.unit })}
             className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-40"
-            style={{ background: "#C2610A", color: "#E6F0FA" }}
+            style={{ background: "#A84F08", color: "#E6F0FA" }}
           >
             Enregistrer
           </button>
@@ -2054,7 +2054,7 @@ function ClientDetail({ client, sales, isAdmin, onUpdate, onRemove, onClose, onR
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom" className="w-full px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E" }} />
             <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Téléphone" className="w-full px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E" }} />
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (optionnel)" rows={2} className="w-full px-3 py-2 rounded-md text-sm outline-none resize-none" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E" }} />
-            <button onClick={save} className="w-full py-2 rounded-md text-sm font-medium" style={{ background: "#C2610A", color: "#FFFFFF" }}>Enregistrer</button>
+            <button onClick={save} className="w-full py-2 rounded-md text-sm font-medium" style={{ background: "#A84F08", color: "#FFFFFF" }}>Enregistrer</button>
           </div>
         ) : (
           <div>
@@ -2063,22 +2063,22 @@ function ClientDetail({ client, sales, isAdmin, onUpdate, onRemove, onClose, onR
           </div>
         )}
 
-        <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#C2610A1A" }}>
+        <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#A84F081A" }}>
           <span className="text-sm" style={{ color: "#16212E" }}>Total dépensé</span>
-          <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="text-lg">{fmt(totalSpent)} FCFA</span>
+          <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="text-lg">{fmt(totalSpent)} FCFA</span>
         </div>
 
         {loyaltyRate > 0 && (
-          <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#16A34A1A" }}>
+          <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#15803D1A" }}>
             <span className="text-sm" style={{ color: "#16212E" }}>Points de fidélité</span>
-            <span style={{ fontFamily: "'Carlito', sans-serif", color: "#16A34A" }} className="text-lg">{points} pt{points > 1 ? "s" : ""}</span>
+            <span style={{ fontFamily: "'Carlito', sans-serif", color: "#15803D" }} className="text-lg">{points} pt{points > 1 ? "s" : ""}</span>
           </div>
         )}
 
-        <div className="rounded-lg p-3 space-y-2" style={{ background: debt > 0 ? "#DC4C3C1A" : "#E6F0FA", border: `1px solid ${debt > 0 ? "#DC4C3C55" : "#D5E2F0"}` }}>
+        <div className="rounded-lg p-3 space-y-2" style={{ background: debt > 0 ? "#C23B2B1A" : "#E6F0FA", border: `1px solid ${debt > 0 ? "#C23B2B55" : "#D5E2F0"}` }}>
           <div className="flex items-center justify-between">
             <span className="text-sm" style={{ color: "#16212E" }}>Dette (vente à crédit)</span>
-            <span style={{ fontFamily: "'Carlito', sans-serif", color: debt > 0 ? "#DC4C3C" : "#5B6B7C" }} className="text-lg">{fmt(debt)} FCFA</span>
+            <span style={{ fontFamily: "'Carlito', sans-serif", color: debt > 0 ? "#C23B2B" : "#5B6B7C" }} className="text-lg">{fmt(debt)} FCFA</span>
           </div>
           {isAdmin && debt > 0 && (
             <div className="flex gap-2">
@@ -2090,7 +2090,7 @@ function ClientDetail({ client, sales, isAdmin, onUpdate, onRemove, onClose, onR
                 className="flex-1 px-3 py-2 rounded-md text-sm outline-none"
                 style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E", fontFamily: "'Carlito', sans-serif" }}
               />
-              <button onClick={repay} disabled={!repayAmount} className="px-4 py-2 rounded-md text-sm font-medium disabled:opacity-40" style={{ background: "#16A34A", color: "#FFFFFF" }}>
+              <button onClick={repay} disabled={!repayAmount} className="px-4 py-2 rounded-md text-sm font-medium disabled:opacity-40" style={{ background: "#15803D", color: "#FFFFFF" }}>
                 Enregistrer
               </button>
             </div>
@@ -2099,9 +2099,9 @@ function ClientDetail({ client, sales, isAdmin, onUpdate, onRemove, onClose, onR
 
         <div className="rounded-lg p-3 space-y-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
           <div className="flex items-center justify-between">
-            <span className="text-sm flex items-center gap-1.5" style={{ color: "#16212E" }}><Star size={14} style={{ color: "#C2610A" }} /> Avis / satisfaction</span>
+            <span className="text-sm flex items-center gap-1.5" style={{ color: "#16212E" }}><Star size={14} style={{ color: "#A84F08" }} /> Avis / satisfaction</span>
             {reviews.length > 0 && (
-              <span className="text-sm" style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }}>{avgRating.toFixed(1)} / 5 ({reviews.length})</span>
+              <span className="text-sm" style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }}>{avgRating.toFixed(1)} / 5 ({reviews.length})</span>
             )}
           </div>
           {isAdmin && (
@@ -2109,13 +2109,13 @@ function ClientDetail({ client, sales, isAdmin, onUpdate, onRemove, onClose, onR
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button key={n} onClick={() => setNewRating(n)}>
-                    <Star size={20} style={{ color: n <= newRating ? "#C2610A" : "#D5E2F0" }} fill={n <= newRating ? "#C2610A" : "none"} />
+                    <Star size={20} style={{ color: n <= newRating ? "#A84F08" : "#D5E2F0" }} fill={n <= newRating ? "#A84F08" : "none"} />
                   </button>
                 ))}
               </div>
               <div className="flex gap-2">
                 <input value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Commentaire (optionnel)" className="flex-1 px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }} />
-                <button onClick={addReview} disabled={!newRating} className="px-3 py-2 rounded-md text-sm font-medium disabled:opacity-40" style={{ background: "#C2610A", color: "#FFFFFF" }}>
+                <button onClick={addReview} disabled={!newRating} className="px-3 py-2 rounded-md text-sm font-medium disabled:opacity-40" style={{ background: "#A84F08", color: "#FFFFFF" }}>
                   Ajouter
                 </button>
               </div>
@@ -2141,10 +2141,10 @@ function ClientDetail({ client, sales, isAdmin, onUpdate, onRemove, onClose, onR
               <div key={s.id} className="p-2.5 rounded-lg text-sm" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
                 <div className="flex items-center justify-between">
                   <span style={{ color: "#16212E" }}>{new Date(s.date).toLocaleDateString("fr-FR")}</span>
-                  <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }}>{fmt(s.total)} FCFA</span>
+                  <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }}>{fmt(s.total)} FCFA</span>
                 </div>
                 <p className="text-xs mt-0.5" style={{ color: "#5B6B7C" }}>{s.items.map((i) => `${i.name} ×${i.qty}`).join(", ")}</p>
-                {s.paymentMethod && <p className="text-[10px] mt-0.5" style={{ color: s.paymentMethod === "credit" ? "#DC4C3C" : "#16A34A" }}>{paymentLabel(s.paymentMethod)}</p>}
+                {s.paymentMethod && <p className="text-[10px] mt-0.5" style={{ color: s.paymentMethod === "credit" ? "#C23B2B" : "#15803D" }}>{paymentLabel(s.paymentMethod)}</p>}
               </div>
             ))}
           </div>
@@ -2153,11 +2153,11 @@ function ClientDetail({ client, sales, isAdmin, onUpdate, onRemove, onClose, onR
         {isAdmin && (
           confirming ? (
             <div className="flex gap-2">
-              <button onClick={() => { onRemove(client.id); onClose(); }} className="flex-1 py-2 rounded-md text-sm font-medium" style={{ background: "#DC4C3C", color: "#FFFFFF" }}>Confirmer la suppression</button>
+              <button onClick={() => { onRemove(client.id); onClose(); }} className="flex-1 py-2 rounded-md text-sm font-medium" style={{ background: "#C23B2B", color: "#FFFFFF" }}>Confirmer la suppression</button>
               <button onClick={() => setConfirming(false)} className="px-4 py-2 rounded-md text-sm" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E" }}>Annuler</button>
             </div>
           ) : (
-            <button onClick={() => setConfirming(true)} className="text-xs" style={{ color: "#DC4C3C" }}>Supprimer ce client</button>
+            <button onClick={() => setConfirming(true)} className="text-xs" style={{ color: "#C23B2B" }}>Supprimer ce client</button>
           )
         )}
       </div>
@@ -2168,9 +2168,9 @@ function ClientDetail({ client, sales, isAdmin, onUpdate, onRemove, onClose, onR
 /* ---------- Chantiers (prestations de service) : suivi, acomptes, reste à payer ---------- */
 const JOB_STATUS = [
   { id: "devis", label: "Devis", color: "#5B6B7C" },
-  { id: "en_cours", label: "En cours", color: "#C2610A" },
+  { id: "en_cours", label: "En cours", color: "#A84F08" },
   { id: "termine", label: "Terminé", color: "#2563EB" },
-  { id: "paye", label: "Payé", color: "#16A34A" },
+  { id: "paye", label: "Payé", color: "#15803D" },
 ];
 const jobPaid = (j) => (j.deposits || []).reduce((s, d) => s + (Number(d.amount) || 0), 0);
 const jobLeft = (j) => Math.max(0, (Number(j.total) || 0) - jobPaid(j));
@@ -2260,10 +2260,10 @@ function MomoTab({ txs, setTxs, floats, setFloats, rates, setRates, isAdmin, sel
           const bal = momoBalance(floats, list, o.id);
           const low = bal < lowLimit;
           return (
-            <div key={o.id} className="rounded-lg p-3" style={{ background: "#FFFFFF", border: `1px solid ${low ? "#DC4C3C" : "#D5E2F0"}` }}>
+            <div key={o.id} className="rounded-lg p-3" style={{ background: "#FFFFFF", border: `1px solid ${low ? "#C23B2B" : "#D5E2F0"}` }}>
               <div className="text-xs font-semibold" style={{ color: o.color }}>{o.label}</div>
-              <div className="text-base font-semibold mt-1" style={{ color: low ? "#DC4C3C" : "#16212E" }}>{fmt(bal)} FCFA</div>
-              <div className="text-[11px]" style={{ color: low ? "#DC4C3C" : "#5B6B7C" }}>{low ? "Float bas : à recharger" : "Float disponible"}</div>
+              <div className="text-base font-semibold mt-1" style={{ color: low ? "#C23B2B" : "#16212E" }}>{fmt(bal)} FCFA</div>
+              <div className="text-[11px]" style={{ color: low ? "#C23B2B" : "#5B6B7C" }}>{low ? "Float bas : à recharger" : "Float disponible"}</div>
             </div>
           );
         })}
@@ -2272,7 +2272,7 @@ function MomoTab({ txs, setTxs, floats, setFloats, rates, setRates, isAdmin, sel
       <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
         <div>
           <div className="text-xs" style={{ color: "#5B6B7C" }}>Commissions du {day === new Date().toISOString().slice(0, 10) ? "jour" : new Date(day).toLocaleDateString("fr-FR")}</div>
-          <div className="text-base font-semibold" style={{ color: "#16A34A" }}>{fmt(dayFees)} FCFA</div>
+          <div className="text-base font-semibold" style={{ color: "#15803D" }}>{fmt(dayFees)} FCFA</div>
         </div>
         <div className="text-xs" style={{ color: "#5B6B7C" }}>{dayCount} opération{dayCount > 1 ? "s" : ""}</div>
       </div>
@@ -2297,7 +2297,7 @@ function MomoTab({ txs, setTxs, floats, setFloats, rates, setRates, isAdmin, sel
             <label className="text-xs" style={{ color: "#5B6B7C" }}>Type d'opération</label>
             <div className="grid grid-cols-2 gap-2 mt-1">
               {MOMO_TYPES.map((t) => (
-                <button key={t.id} onClick={() => { setType(t.id); setErr(""); }} className="min-h-[44px] rounded-md text-sm" style={{ background: type === t.id ? "#C2610A22" : "#E6F0FA", color: type === t.id ? "#C2610A" : "#5B6B7C", border: `1px solid ${type === t.id ? "#C2610A" : "#D5E2F0"}` }}>{t.label}</button>
+                <button key={t.id} onClick={() => { setType(t.id); setErr(""); }} className="min-h-[44px] rounded-md text-sm" style={{ background: type === t.id ? "#A84F0822" : "#E6F0FA", color: type === t.id ? "#A84F08" : "#5B6B7C", border: `1px solid ${type === t.id ? "#A84F08" : "#D5E2F0"}` }}>{t.label}</button>
               ))}
             </div>
           </div>
@@ -2319,13 +2319,13 @@ function MomoTab({ txs, setTxs, floats, setFloats, rates, setRates, isAdmin, sel
             {a0 > 0 && (
               <div className="rounded-md p-3 text-sm space-y-1" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
                 {type === "retrait" && <div className="flex justify-between"><span style={{ color: "#5B6B7C" }}>Frais payés par le client</span><span style={{ color: "#16212E" }}>{fmt(clientFee)} FCFA</span></div>}
-                <div className="flex justify-between"><span style={{ color: "#5B6B7C" }}>Ta commission (automatique)</span><span style={{ color: "#16A34A", fontWeight: 600 }}>{fmt(f0)} FCFA</span></div>
+                <div className="flex justify-between"><span style={{ color: "#5B6B7C" }}>Ta commission (automatique)</span><span style={{ color: "#15803D", fontWeight: 600 }}>{fmt(f0)} FCFA</span></div>
                 {f0 === 0 && <p className="text-[11px]" style={{ color: "#5B6B7C" }}>Ton taux de commission n'est pas réglé{isAdmin ? " : ouvre « Taux de commission » plus bas." : " : demande au gérant."}</p>}
               </div>
             )}
           </>)}
-          {err && <p className="text-xs" style={{ color: "#DC4C3C" }} role="alert">{err}</p>}
-          <button onClick={save} className="w-full min-h-[44px] rounded-lg text-sm font-medium" style={{ background: "#C2610A", color: "#E6F0FA" }}>Enregistrer</button>
+          {err && <p className="text-xs" style={{ color: "#C23B2B" }} role="alert">{err}</p>}
+          <button onClick={save} className="w-full min-h-[44px] rounded-lg text-sm font-medium" style={{ background: "#A84F08", color: "#E6F0FA" }}>Enregistrer</button>
         </div>
       )}
 
@@ -2351,9 +2351,9 @@ function MomoTab({ txs, setTxs, floats, setFloats, rates, setRates, isAdmin, sel
               </div>
               <div className="text-right shrink-0">
                 <div className="text-sm font-semibold" style={{ color: "#16212E" }}>{fmt(t.amount)} FCFA</div>
-                {t.fee > 0 && <div className="text-[11px]" style={{ color: "#16A34A" }}>+{fmt(t.fee)} commission</div>}
+                {t.fee > 0 && <div className="text-[11px]" style={{ color: "#15803D" }}>+{fmt(t.fee)} commission</div>}
                 {isAdmin && (
-                  <button aria-label="Supprimer l'opération" onClick={() => { if (window.confirm("Supprimer cette opération ? Le float sera recalculé.")) setTxs((p) => p.filter((x) => x.id !== t.id)); }} className="mt-1 p-2" style={{ color: "#DC4C3C" }}><Trash2 size={16} /></button>
+                  <button aria-label="Supprimer l'opération" onClick={() => { if (window.confirm("Supprimer cette opération ? Le float sera recalculé.")) setTxs((p) => p.filter((x) => x.id !== t.id)); }} className="mt-1 p-2" style={{ color: "#C23B2B" }}><Trash2 size={16} /></button>
                 )}
               </div>
             </div>
@@ -2444,19 +2444,19 @@ function MteMoneyAccount({ shopId, shopName, subEnd, lifetime, momoEnabled, momo
       <div className={card} style={cs}>
         <div className="text-sm font-medium" style={{ color: "#16212E" }}>Mon abonnement</div>
         {lifetime ? (
-          <div className="text-sm" style={{ color: "#16A34A" }}>⭐ Licence à vie : accès Standard sans abonnement mensuel.</div>
+          <div className="text-sm" style={{ color: "#15803D" }}>⭐ Licence à vie : accès Standard sans abonnement mensuel.</div>
         ) : end ? (
-          <div className="text-sm" style={{ color: daysLeft <= 7 ? "#DC4C3C" : "#16A34A" }}>
+          <div className="text-sm" style={{ color: daysLeft <= 7 ? "#C23B2B" : "#15803D" }}>
             {daysLeft > 0 ? `Actif jusqu'au ${end.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })} (${daysLeft} jour${daysLeft > 1 ? "s" : ""})` : "Abonnement expiré"}
           </div>
         ) : <div className="text-sm" style={{ color: "#5B6B7C" }}>Date non disponible.</div>}
         {!lifetime && offer?.enabled && offer.lifetime?.left > 0 && (
           <div className="pt-2 space-y-1">
             <p className="text-xs" style={{ color: "#5B6B7C" }}>Offre de lancement : payez une seule fois et gardez l'accès Standard à vie. Il reste {offer.lifetime.left} licence{offer.lifetime.left > 1 ? "s" : ""}.</p>
-            <button onClick={buyLifetime} disabled={lifeBusy} className="w-full min-h-[44px] rounded-lg text-sm font-medium disabled:opacity-50" style={{ background: "#C2610A", color: "#FFFFFF" }}>
+            <button onClick={buyLifetime} disabled={lifeBusy} className="w-full min-h-[44px] rounded-lg text-sm font-medium disabled:opacity-50" style={{ background: "#A84F08", color: "#FFFFFF" }}>
               {lifeBusy ? "Ouverture du paiement…" : `Licence à vie : ${fmt(offer.lifetime.price)} FCFA`}
             </button>
-            {lifeErr && <p className="text-xs" style={{ color: "#DC4C3C" }} role="alert">{lifeErr}</p>}
+            {lifeErr && <p className="text-xs" style={{ color: "#C23B2B" }} role="alert">{lifeErr}</p>}
           </div>
         )}
       </div>
@@ -2464,17 +2464,17 @@ function MteMoneyAccount({ shopId, shopName, subEnd, lifetime, momoEnabled, momo
         <div className={card} style={cs}>
           <div className="text-sm font-medium" style={{ color: "#16212E" }}>Mon Mobile Money</div>
           {MOMO_OPS.map((o) => <div key={o.id} className="flex justify-between text-sm"><span style={{ color: o.color }}>{o.label}</span><span style={{ color: "#16212E" }}>{fmt(momoBalance(momoFloats, momoTx, o.id))} FCFA</span></div>)}
-          <div className="flex justify-between text-sm pt-1"><span style={{ color: "#5B6B7C" }}>Commissions du jour</span><span style={{ color: "#16A34A", fontWeight: 600 }}>{fmt(fees)} FCFA</span></div>
+          <div className="flex justify-between text-sm pt-1"><span style={{ color: "#5B6B7C" }}>Commissions du jour</span><span style={{ color: "#15803D", fontWeight: 600 }}>{fmt(fees)} FCFA</span></div>
         </div>
       )}
       <div className={card} style={cs}>
         <div className="text-sm font-medium" style={{ color: "#16212E" }}>Parrainer un commerce</div>
-        {err && <p className="text-xs" style={{ color: "#DC4C3C" }} role="alert">{err}</p>}
+        {err && <p className="text-xs" style={{ color: "#C23B2B" }} role="alert">{err}</p>}
         {ref && (<>
           <p className="text-xs" style={{ color: "#5B6B7C" }}>Pour chaque commerce qui s'inscrit et paie avec ton code, tu gagnes {ref.reward} mois d'abonnement offert (maximum {ref.cap} mois).</p>
           <div className="text-sm" style={{ color: "#16212E" }}>{ref.count} commerce{ref.count > 1 ? "s" : ""} parrainé{ref.count > 1 ? "s" : ""} · {ref.months} mois gagné{ref.months > 1 ? "s" : ""}</div>
           <div className="grid grid-cols-2 gap-2 pt-1">
-            <a href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer" className="min-h-[44px] rounded-lg text-sm flex items-center justify-center gap-2" style={{ background: "#16A34A", color: "#FFFFFF" }}><Send size={16} /> WhatsApp</a>
+            <a href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer" className="min-h-[44px] rounded-lg text-sm flex items-center justify-center gap-2" style={{ background: "#15803D", color: "#FFFFFF" }}><Send size={16} /> WhatsApp</a>
             <button type="button" onClick={() => { try { navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (e) {} }} className="min-h-[44px] rounded-lg text-sm" style={{ background: "#E6F0FA", color: "#16212E", border: "1px solid #D5E2F0" }}>{copied ? "Lien copié" : "Copier le lien"}</button>
           </div>
         </>)}
@@ -2543,10 +2543,10 @@ function ChantiersTab({ jobs, setJobs, isAdmin, shopName }) {
         <div><label className="text-xs" style={{ color: "#5B6B7C" }}>Notes</label><textarea rows={3} value={editing.notes} onChange={(e) => set("notes", e.target.value)} className={input} style={inStyle} /></div>
         <div className="flex gap-2 pt-1">
           {!editing._new && isAdmin && (
-            <button onClick={() => { if (window.confirm("Supprimer ce chantier ?")) { setJobs((p) => p.filter((x) => x.id !== editing.id)); setEditing(null); } }} className="px-4 py-2.5 rounded-lg text-sm flex items-center gap-2" style={{ background: "#DC4C3C1A", color: "#DC4C3C", border: "1px solid #DC4C3C55" }}><Trash2 size={16} /> Supprimer</button>
+            <button onClick={() => { if (window.confirm("Supprimer ce chantier ?")) { setJobs((p) => p.filter((x) => x.id !== editing.id)); setEditing(null); } }} className="px-4 py-2.5 rounded-lg text-sm flex items-center gap-2" style={{ background: "#C23B2B1A", color: "#C23B2B", border: "1px solid #C23B2B55" }}><Trash2 size={16} /> Supprimer</button>
           )}
           <button onClick={() => setEditing(null)} className="px-4 py-2.5 rounded-lg text-sm" style={{ background: "#E6F0FA", color: "#5B6B7C", border: "1px solid #D5E2F0" }}>Annuler</button>
-          <button disabled={!ok} onClick={save} className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-40" style={{ background: "#C2610A", color: "#E6F0FA" }}>Enregistrer</button>
+          <button disabled={!ok} onClick={save} className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-40" style={{ background: "#A84F08", color: "#E6F0FA" }}>Enregistrer</button>
         </div>
       </div>
     );
@@ -2557,9 +2557,9 @@ function ChantiersTab({ jobs, setJobs, isAdmin, shopName }) {
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-lg" style={{ fontFamily: "'Carlito', sans-serif", color: "#16212E" }}>Chantiers</h3>
-          <p className="text-xs" style={{ color: owed > 0 ? "#DC4C3C" : "#5B6B7C" }}>{owed > 0 ? `Reste à encaisser : ${fmt(owed)} FCFA` : "Rien à encaisser"}</p>
+          <p className="text-xs" style={{ color: owed > 0 ? "#C23B2B" : "#5B6B7C" }}>{owed > 0 ? `Reste à encaisser : ${fmt(owed)} FCFA` : "Rien à encaisser"}</p>
         </div>
-        <button onClick={() => setEditing(blank())} className="px-3 py-2 rounded-lg text-sm flex items-center gap-1.5" style={{ background: "#C2610A", color: "#E6F0FA" }}><Plus size={15} /> Nouveau</button>
+        <button onClick={() => setEditing(blank())} className="px-3 py-2 rounded-lg text-sm flex items-center gap-1.5" style={{ background: "#A84F08", color: "#E6F0FA" }}><Plus size={15} /> Nouveau</button>
       </div>
       <div className="flex gap-1.5 overflow-x-auto">
         {[{ id: "", label: "Tous" }, ...JOB_STATUS].map((s) => (
@@ -2583,17 +2583,17 @@ function ChantiersTab({ jobs, setJobs, isAdmin, shopName }) {
               </div>
               <div className="flex items-center justify-between text-xs" style={{ color: "#5B6B7C" }}>
                 <span>Total {fmt(j.total)} · payé {fmt(jobPaid(j))}</span>
-                <span style={{ color: left > 0 ? "#DC4C3C" : "#16A34A", fontWeight: 600 }}>{left > 0 ? `Reste ${fmt(left)} FCFA` : "Soldé"}</span>
+                <span style={{ color: left > 0 ? "#C23B2B" : "#15803D", fontWeight: 600 }}>{left > 0 ? `Reste ${fmt(left)} FCFA` : "Soldé"}</span>
               </div>
               {depositFor === j.id ? (
                 <div className="flex gap-2">
                   <input autoFocus type="number" inputMode="numeric" value={depositAmount} onChange={(e) => setDepositAmount(e.target.value)} placeholder="Montant reçu" className="flex-1 px-3 py-1.5 rounded-md text-sm outline-none" style={inStyle} />
-                  <button onClick={() => addDeposit(j)} className="px-3 rounded-md text-sm" style={{ background: "#16A34A", color: "#FFFFFF" }}>OK</button>
+                  <button onClick={() => addDeposit(j)} className="px-3 rounded-md text-sm" style={{ background: "#15803D", color: "#FFFFFF" }}>OK</button>
                   <button onClick={() => { setDepositFor(null); setDepositAmount(""); }} className="px-2 rounded-md text-sm" style={{ color: "#5B6B7C" }}>✕</button>
                 </div>
               ) : (
                 <div className="flex gap-2 flex-wrap">
-                  {left > 0 && <button onClick={() => setDepositFor(j.id)} className="px-3 py-1.5 rounded-md text-xs" style={{ background: "#16A34A1A", color: "#16A34A", border: "1px solid #16A34A55" }}>+ Acompte / paiement</button>}
+                  {left > 0 && <button onClick={() => setDepositFor(j.id)} className="px-3 py-1.5 rounded-md text-xs" style={{ background: "#15803D1A", color: "#15803D", border: "1px solid #15803D55" }}>+ Acompte / paiement</button>}
                   {left > 0 && j.phone && <button onClick={() => remind(j)} className="px-3 py-1.5 rounded-md text-xs" style={{ background: "#25D36622", color: "#1B9E52", border: "1px solid #25D36655" }}>Rappel WhatsApp</button>}
                   {j.status === "devis" && <button onClick={() => upd(j.id, { status: "en_cours" })} className="px-3 py-1.5 rounded-md text-xs" style={{ background: "#E6F0FA", color: "#5B6B7C", border: "1px solid #D5E2F0" }}>Démarrer</button>}
                   {j.status === "en_cours" && <button onClick={() => upd(j.id, { status: "termine" })} className="px-3 py-1.5 rounded-md text-xs" style={{ background: "#E6F0FA", color: "#5B6B7C", border: "1px solid #D5E2F0" }}>Marquer terminé</button>}
@@ -2640,7 +2640,7 @@ function ClientsTab({ shopName, clients, sales, isAdmin, onAddClient, onUpdateCl
           className="flex-1 px-3 py-2.5 rounded-lg text-sm outline-none"
           style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}
         />
-        <button onClick={() => setAdding(true)} className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: "#C2610A", color: "#FFFFFF" }}>
+        <button onClick={() => setAdding(true)} className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: "#A84F08", color: "#FFFFFF" }}>
           <Plus size={18} />
         </button>
       </div>
@@ -2650,7 +2650,7 @@ function ClientsTab({ shopName, clients, sales, isAdmin, onAddClient, onUpdateCl
           <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nom du client" className="w-full px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E" }} />
           <input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder="Téléphone (optionnel)" className="w-full px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E" }} />
           <div className="flex gap-2">
-            <button disabled={!newName.trim()} onClick={createClient} className="flex-1 py-2 rounded-md text-sm font-medium disabled:opacity-40" style={{ background: "#C2610A", color: "#FFFFFF" }}>Ajouter</button>
+            <button disabled={!newName.trim()} onClick={createClient} className="flex-1 py-2 rounded-md text-sm font-medium disabled:opacity-40" style={{ background: "#A84F08", color: "#FFFFFF" }}>Ajouter</button>
             <button onClick={() => setAdding(false)} className="px-4 py-2 rounded-md text-sm" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E" }}>Annuler</button>
           </div>
         </div>
@@ -2669,10 +2669,10 @@ function ClientsTab({ shopName, clients, sales, isAdmin, onAddClient, onUpdateCl
                   <div style={{ color: "#16212E", fontFamily: "'Carlito', sans-serif" }} className="text-[15px]">{c.name}</div>
                   {c.phone && <div className="text-xs mt-0.5" style={{ color: "#5B6B7C" }}>{c.phone}</div>}
                   {c.creditBalance > 0 && (
-                    <div className="text-[10px] mt-0.5 font-semibold" style={{ color: "#DC4C3C" }}>Doit {fmt(c.creditBalance)} FCFA</div>
+                    <div className="text-[10px] mt-0.5 font-semibold" style={{ color: "#C23B2B" }}>Doit {fmt(c.creditBalance)} FCFA</div>
                   )}
                 </div>
-                <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="text-sm">{fmt(spentByClient[c.id] || 0)} FCFA</span>
+                <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="text-sm">{fmt(spentByClient[c.id] || 0)} FCFA</span>
               </button>
               {isAdmin && c.creditBalance > 0 && c.phone && (
                 <button
@@ -2681,7 +2681,7 @@ function ClientsTab({ shopName, clients, sales, isAdmin, onAddClient, onUpdateCl
                     window.open(`https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(msg)}`, "_blank");
                   }}
                   className="shrink-0 text-[11px] px-2 py-1 rounded-full"
-                  style={{ background: "#16A34A1A", color: "#16A34A" }}
+                  style={{ background: "#15803D1A", color: "#15803D" }}
                 >
                   💬 Rappel
                 </button>
@@ -2765,7 +2765,7 @@ function BarcodeScannerModal({ onDetect, onClose }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: "#000000dd" }} onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-xl p-5 space-y-3" style={{ background: "#FFFFFF" }}>
         <div className="flex items-center justify-between">
-          <h3 style={{ fontFamily: "'Carlito', sans-serif", color: "#16212E" }} className="text-lg flex items-center gap-2"><ScanLine size={18} style={{ color: "#C2610A" }} /> Scanner un code-barres</h3>
+          <h3 style={{ fontFamily: "'Carlito', sans-serif", color: "#16212E" }} className="text-lg flex items-center gap-2"><ScanLine size={18} style={{ color: "#A84F08" }} /> Scanner un code-barres</h3>
           <button onClick={onClose}><X size={18} style={{ color: "#5B6B7C" }} /></button>
         </div>
 
@@ -2776,7 +2776,7 @@ function BarcodeScannerModal({ onDetect, onClose }) {
         ) : (
           <p className="text-xs" style={{ color: "#5B6B7C" }}>Ton navigateur ne supporte pas le scan automatique. Saisis le code manuellement ci-dessous.</p>
         )}
-        {error && <p className="text-xs" style={{ color: "#DC4C3C" }}>{error}</p>}
+        {error && <p className="text-xs" style={{ color: "#C23B2B" }}>{error}</p>}
 
         <div className="flex gap-2 pt-1">
           <input
@@ -2790,7 +2790,7 @@ function BarcodeScannerModal({ onDetect, onClose }) {
             disabled={!manual.trim()}
             onClick={() => onDetect(manual.trim())}
             className="px-4 py-2 rounded-md text-sm font-medium disabled:opacity-40"
-            style={{ background: "#C2610A", color: "#FFFFFF" }}
+            style={{ background: "#A84F08", color: "#FFFFFF" }}
           >
             OK
           </button>
@@ -2950,18 +2950,18 @@ function VenteTab({ categories, products, cart, setCart, onValidate, clients, on
           className="flex-1 px-3 py-2.5 rounded-lg text-sm outline-none"
           style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}
         />
-        <button onClick={() => setScannerOpen(true)} className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: "#C2610A22", color: "#C2610A", border: "1px solid #C2610A55" }}>
+        <button onClick={() => setScannerOpen(true)} className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: "#A84F0822", color: "#A84F08", border: "1px solid #A84F0855" }}>
           <ScanLine size={18} />
         </button>
       </div>
       <CategoryChips categories={cats} value={catFilter} onChange={setCatFilter} />
-      {scanMsg && <p className="text-xs text-center" style={{ color: "#16A34A" }}>{scanMsg}</p>}
+      {scanMsg && <p className="text-xs text-center" style={{ color: "#15803D" }}>{scanMsg}</p>}
 
       <Ledger>
         {products.length === 0 ? (
-          <div className="py-10 text-center text-sm" style={{ color: "#16A34A99" }}>Le gérant n'a pas encore ajouté d'articles.</div>
+          <div className="py-10 text-center text-sm" style={{ color: "#15803D99" }}>Le gérant n'a pas encore ajouté d'articles.</div>
         ) : visibleProducts.length === 0 ? (
-          <div className="py-10 text-center text-sm" style={{ color: "#16A34A99" }}>Aucun article ne correspond à cette recherche.</div>
+          <div className="py-10 text-center text-sm" style={{ color: "#15803D99" }}>Aucun article ne correspond à cette recherche.</div>
         ) : (
           visibleProducts.map((p, i) => (
             <Row key={p.id} n={i + 1}>
@@ -2976,8 +2976,8 @@ function VenteTab({ categories, products, cart, setCart, onValidate, clients, on
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="text-sm">{fmt(p.price)} FCFA</span>
-                  <span className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: "#C2610A22", color: "#C2610A" }}><Plus size={14} /></span>
+                  <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="text-sm">{fmt(p.price)} FCFA</span>
+                  <span className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: "#A84F0822", color: "#A84F08" }}><Plus size={14} /></span>
                 </div>
               </button>
             </Row>
@@ -2987,7 +2987,7 @@ function VenteTab({ categories, products, cart, setCart, onValidate, clients, on
 
       {cart.length > 0 && (
         <div className="fixed bottom-16 md:bottom-4 left-0 right-0 mx-auto max-w-lg px-4">
-          <div className="rounded-xl p-4 space-y-2" style={{ background: "#FFFFFF", border: "1px solid #C2610A55", boxShadow: "0 -8px 24px #00000055" }}>
+          <div className="rounded-xl p-4 space-y-2" style={{ background: "#FFFFFF", border: "1px solid #A84F0855", boxShadow: "0 -8px 24px #00000055" }}>
             {cart.map((i) => (
               <React.Fragment key={i.id}>
               <div className="flex items-center justify-between text-sm gap-2">
@@ -2996,7 +2996,7 @@ function VenteTab({ categories, products, cart, setCart, onValidate, clients, on
                   <span className="text-[11px] flex items-center gap-1.5" style={{ color: "#5B6B7C" }}>
                     {fmt(i.price)} FCFA{i.unit && i.unit !== "u" ? ` / ${i.unit}` : ""}
                     {i.priceWholesale ? (
-                      <button onClick={() => toggleMode(i.id)} className="px-1.5 py-0.5 rounded-full text-[10px]" style={{ background: i.mode === "gros" ? "#16A34A22" : "#E6F0FA", color: i.mode === "gros" ? "#16A34A" : "#5B6B7C", border: "1px solid #D5E2F0" }}>
+                      <button onClick={() => toggleMode(i.id)} className="px-1.5 py-0.5 rounded-full text-[10px]" style={{ background: i.mode === "gros" ? "#15803D22" : "#E6F0FA", color: i.mode === "gros" ? "#15803D" : "#5B6B7C", border: "1px solid #D5E2F0" }}>
                         {i.mode === "gros" ? "Gros" : "Détail"}
                       </button>
                     ) : null}
@@ -3045,7 +3045,7 @@ function VenteTab({ categories, products, cart, setCart, onValidate, clients, on
 
             <button onClick={() => setPickerOpen(true)} className="w-full flex items-center justify-between py-1.5 text-sm" style={{ color: "#5B6B7C" }}>
               <span className="flex items-center gap-1.5"><Users size={13} /> Client</span>
-              <span style={{ color: selectedClient ? "#C2610A" : "#5B6B7C" }}>{selectedClient ? selectedClient.name : "Anonyme ›"}</span>
+              <span style={{ color: selectedClient ? "#A84F08" : "#5B6B7C" }}>{selectedClient ? selectedClient.name : "Anonyme ›"}</span>
             </button>
 
             <div className="pt-2 border-t" style={{ borderColor: "#D5E2F0" }}>
@@ -3059,7 +3059,7 @@ function VenteTab({ categories, products, cart, setCart, onValidate, clients, on
                       key={m.id}
                       onClick={() => { setPaymentMethod(m.id); setOnlineError(""); setCreditError(""); }}
                       className="flex flex-col items-center gap-1 py-2 rounded-lg text-[10px] leading-tight"
-                      style={{ background: active ? "#C2610A22" : "#E6F0FA", border: `1px solid ${active ? "#C2610A" : "#D5E2F0"}`, color: active ? "#C2610A" : "#5B6B7C" }}
+                      style={{ background: active ? "#A84F0822" : "#E6F0FA", border: `1px solid ${active ? "#A84F08" : "#D5E2F0"}`, color: active ? "#A84F08" : "#5B6B7C" }}
                     >
                       <Icon size={15} />
                       {m.label}
@@ -3068,28 +3068,28 @@ function VenteTab({ categories, products, cart, setCart, onValidate, clients, on
                 })}
               </div>
               {paymentMethod === "en_ligne" && !saleEnabled && (
-                <p className="text-[10px] mt-1.5" style={{ color: "#DC4C3C" }}>Paiement en ligne non configuré pour ce commerce.</p>
+                <p className="text-[10px] mt-1.5" style={{ color: "#C23B2B" }}>Paiement en ligne non configuré pour ce commerce.</p>
               )}
               {paymentMethod === "credit" && (
                 <p className="text-[10px] mt-1.5" style={{ color: "#5B6B7C" }}>Le montant sera ajouté à la dette du client choisi ci-dessus.</p>
               )}
               {onlineError && (
-                <p className="text-[10px] mt-1.5" style={{ color: "#DC4C3C" }}>{onlineError}</p>
+                <p className="text-[10px] mt-1.5" style={{ color: "#C23B2B" }}>{onlineError}</p>
               )}
               {creditError && (
-                <p className="text-[10px] mt-1.5" style={{ color: "#DC4C3C" }}>{creditError}</p>
+                <p className="text-[10px] mt-1.5" style={{ color: "#C23B2B" }}>{creditError}</p>
               )}
             </div>
 
             <div className="flex items-center justify-between pt-2 border-t" style={{ borderColor: "#D5E2F0" }}>
               <span style={{ color: "#5B6B7C" }} className="text-sm">Total</span>
-              <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="text-xl">{fmt(total)} FCFA</span>
+              <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="text-xl">{fmt(total)} FCFA</span>
             </div>
             <button
               onClick={handleValidate}
               disabled={payingOnline}
               className="w-full py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-60"
-              style={{ background: "#16A34A", color: "#E6F0FA" }}
+              style={{ background: "#15803D", color: "#E6F0FA" }}
             >
               {payingOnline ? (<><Loader2 size={16} className="animate-spin" /> Paiement en cours…</>) : paymentMethod === "en_ligne" ? (<><Globe size={16} /> Payer en ligne</>) : (<><Check size={16} /> Valider la vente</>)}
             </button>
@@ -3103,13 +3103,13 @@ function VenteTab({ categories, products, cart, setCart, onValidate, clients, on
             <h3 style={{ fontFamily: "'Carlito', sans-serif", color: "#16212E" }} className="text-lg">Paiement en ligne — {fmt(payLink.amount)} FCFA</h3>
             <p className="text-xs" style={{ color: "#5B6B7C" }}>Envoie ce lien au client : il paie avec Moov Money ou Togocel Money. Des frais de service (≈ 4,1 %) sont ajoutés pour lui. La vente s'enregistre toute seule dès que le paiement est confirmé.</p>
             <div className="grid grid-cols-2 gap-2">
-              <a href={`https://wa.me/${(selectedClient && selectedClient.phone ? String(selectedClient.phone).replace(/\D/g, "") : "")}?text=${encodeURIComponent(`Bonjour, voici le lien pour payer ${fmt(payLink.amount)} FCFA : ${payLink.url}`)}`} target="_blank" rel="noreferrer" className="py-2 rounded-lg text-xs text-center" style={{ background: "#16A34A", color: "#FFFFFF" }}>Envoyer par WhatsApp</a>
+              <a href={`https://wa.me/${(selectedClient && selectedClient.phone ? String(selectedClient.phone).replace(/\D/g, "") : "")}?text=${encodeURIComponent(`Bonjour, voici le lien pour payer ${fmt(payLink.amount)} FCFA : ${payLink.url}`)}`} target="_blank" rel="noreferrer" className="py-2 rounded-lg text-xs text-center" style={{ background: "#15803D", color: "#FFFFFF" }}>Envoyer par WhatsApp</a>
               <button onClick={() => { try { navigator.clipboard.writeText(payLink.url); setLinkMsg("Lien copié."); } catch (e) { setLinkMsg(payLink.url); } }} className="py-2 rounded-lg text-xs" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E" }}>Copier le lien</button>
             </div>
             <a href={payLink.url} target="_blank" rel="noreferrer" className="block py-2 rounded-lg text-xs text-center" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E" }}>Ouvrir le paiement ici (le client paie sur ce téléphone)</a>
             {linkMsg && <p className="text-[10px] break-all" style={{ color: "#5B6B7C" }}>{linkMsg}</p>}
-            <p className="text-xs flex items-center gap-2" style={{ color: "#C2610A" }}><Loader2 size={14} className="animate-spin" /> En attente du paiement…</p>
-            <button onClick={() => { setPayLink(null); setOnlineError("Paiement abandonné. Si le client a quand même payé, enregistre la vente à la main (Mobile Money)."); }} className="w-full py-2 rounded-lg text-xs" style={{ background: "#FFFFFF", border: "1px solid #DC4C3C", color: "#DC4C3C" }}>Annuler</button>
+            <p className="text-xs flex items-center gap-2" style={{ color: "#A84F08" }}><Loader2 size={14} className="animate-spin" /> En attente du paiement…</p>
+            <button onClick={() => { setPayLink(null); setOnlineError("Paiement abandonné. Si le client a quand même payé, enregistre la vente à la main (Mobile Money)."); }} className="w-full py-2 rounded-lg text-xs" style={{ background: "#FFFFFF", border: "1px solid #C23B2B", color: "#C23B2B" }}>Annuler</button>
           </div>
         </div>
       )}
@@ -3124,7 +3124,7 @@ function VenteTab({ categories, products, cart, setCart, onValidate, clients, on
             <button
               onClick={() => { setClientId(null); setPickerOpen(false); }}
               className="w-full text-left px-3 py-2.5 rounded-lg text-sm"
-              style={{ background: !clientId ? "#C2610A1A" : "#E6F0FA", color: !clientId ? "#C2610A" : "#16212E" }}
+              style={{ background: !clientId ? "#A84F081A" : "#E6F0FA", color: !clientId ? "#A84F08" : "#16212E" }}
             >
               Anonyme (pas de client)
             </button>
@@ -3133,7 +3133,7 @@ function VenteTab({ categories, products, cart, setCart, onValidate, clients, on
                 key={c.id}
                 onClick={() => { setClientId(c.id); setPickerOpen(false); }}
                 className="w-full text-left px-3 py-2.5 rounded-lg text-sm flex items-center justify-between"
-                style={{ background: clientId === c.id ? "#C2610A1A" : "#E6F0FA", color: clientId === c.id ? "#C2610A" : "#16212E" }}
+                style={{ background: clientId === c.id ? "#A84F081A" : "#E6F0FA", color: clientId === c.id ? "#A84F08" : "#16212E" }}
               >
                 <span>{c.name}</span>
                 {c.phone && <span className="text-xs" style={{ color: "#5B6B7C" }}>{c.phone}</span>}
@@ -3147,7 +3147,7 @@ function VenteTab({ categories, products, cart, setCart, onValidate, clients, on
                 disabled={!newClientName.trim()}
                 onClick={createAndSelectClient}
                 className="w-full py-2 rounded-md text-sm font-medium disabled:opacity-40"
-                style={{ background: "#C2610A", color: "#FFFFFF" }}
+                style={{ background: "#A84F08", color: "#FFFFFF" }}
               >
                 Ajouter et sélectionner
               </button>
@@ -3180,26 +3180,26 @@ function InventaireTab({ products: allProducts, isAdmin, onRequestGerant, onVali
   if (!isAdmin) {
     return (
       <div className="py-14 text-center space-y-3">
-        <Lock size={22} style={{ color: "#16A34A" }} className="mx-auto" />
+        <Lock size={22} style={{ color: "#15803D" }} className="mx-auto" />
         <p className="text-sm" style={{ color: "#5B6B7C" }}>L'inventaire est réservé au gérant.</p>
-        <button onClick={onRequestGerant} className="text-sm px-4 py-2 rounded-lg" style={{ background: "#C2610A22", color: "#C2610A" }}>Se connecter en gérant</button>
+        <button onClick={onRequestGerant} className="text-sm px-4 py-2 rounded-lg" style={{ background: "#A84F0822", color: "#A84F08" }}>Se connecter en gérant</button>
       </div>
     );
   }
 
   if (products.length === 0) {
-    return <div className="py-10 text-center text-sm" style={{ color: "#16A34A99" }}>Ajoute des articles avant de faire un inventaire.</div>;
+    return <div className="py-10 text-center text-sm" style={{ color: "#15803D99" }}>Ajoute des articles avant de faire un inventaire.</div>;
   }
 
   if (!started) {
     return (
       <div className="py-10 text-center space-y-3">
-        <ClipboardList size={24} style={{ color: "#C2610A" }} className="mx-auto" />
+        <ClipboardList size={24} style={{ color: "#A84F08" }} className="mx-auto" />
         <p className="text-sm" style={{ color: "#5B6B7C" }}>Compte chaque article physiquement, puis saisis la quantité réelle trouvée.</p>
         {codesProductsCount > 0 && (
           <p className="text-xs" style={{ color: "#5B6B7C" }}>({codesProductsCount} article{codesProductsCount > 1 ? "s" : ""} à codes uniques exclu{codesProductsCount > 1 ? "s" : ""} — leur stock se gère depuis leur fiche.)</p>
         )}
-        <button onClick={begin} disabled={products.length === 0} className="text-sm px-5 py-2.5 rounded-lg disabled:opacity-40" style={{ background: "#C2610A", color: "#E6F0FA" }}>Commencer l'inventaire</button>
+        <button onClick={begin} disabled={products.length === 0} className="text-sm px-5 py-2.5 rounded-lg disabled:opacity-40" style={{ background: "#A84F08", color: "#E6F0FA" }}>Commencer l'inventaire</button>
       </div>
     );
   }
@@ -3227,10 +3227,10 @@ function InventaireTab({ products: allProducts, isAdmin, onRequestGerant, onVali
                   value={counts[p.id] ?? ""}
                   onChange={(e) => setCounts((c) => ({ ...c, [p.id]: e.target.value }))}
                   className="w-16 px-2 py-1.5 rounded-md text-sm text-right outline-none"
-                  style={{ background: "#E6F0FA", border: `1px solid ${p.diff !== 0 ? "#C2610A" : "#D5E2F0"}`, color: "#16212E", fontFamily: "'Carlito', sans-serif" }}
+                  style={{ background: "#E6F0FA", border: `1px solid ${p.diff !== 0 ? "#A84F08" : "#D5E2F0"}`, color: "#16212E", fontFamily: "'Carlito', sans-serif" }}
                 />
                 {p.diff !== 0 && (
-                  <span className="text-xs w-10 text-right" style={{ fontFamily: "'Carlito', sans-serif", color: p.diff > 0 ? "#16A34A" : "#DC4C3C" }}>
+                  <span className="text-xs w-10 text-right" style={{ fontFamily: "'Carlito', sans-serif", color: p.diff > 0 ? "#15803D" : "#C23B2B" }}>
                     {p.diff > 0 ? "+" : ""}{p.diff}
                   </span>
                 )}
@@ -3249,7 +3249,7 @@ function InventaireTab({ products: allProducts, isAdmin, onRequestGerant, onVali
         <button
           onClick={() => { onValidateInventory(diffs); setStarted(false); }}
           className="flex-1 py-2.5 rounded-lg text-sm font-medium"
-          style={{ background: "#16A34A", color: "#E6F0FA" }}
+          style={{ background: "#15803D", color: "#E6F0FA" }}
         >
           Valider l'inventaire
         </button>
@@ -3297,7 +3297,7 @@ function HistoriqueTab({ sales }) {
   };
 
   if (sales.length === 0) {
-    return <div className="py-10 text-center text-sm" style={{ color: "#16A34A99" }}>Aucune vente enregistrée pour l'instant.</div>;
+    return <div className="py-10 text-center text-sm" style={{ color: "#15803D99" }}>Aucune vente enregistrée pour l'instant.</div>;
   }
 
   return (
@@ -3305,7 +3305,7 @@ function HistoriqueTab({ sales }) {
       <button
         onClick={exportCsv}
         className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2"
-        style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#C2610A" }}
+        style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#A84F08" }}
       >
         <Receipt size={15} /> Exporter les ventes en CSV
       </button>
@@ -3314,8 +3314,8 @@ function HistoriqueTab({ sales }) {
         return (
           <div key={day}>
             <div className="flex items-center justify-between mb-2 px-1">
-              <span className="text-xs uppercase tracking-wide" style={{ color: "#16A34A" }}>{day}</span>
-              <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="text-xs">{fmt(dayTotal)} FCFA</span>
+              <span className="text-xs uppercase tracking-wide" style={{ color: "#15803D" }}>{day}</span>
+              <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="text-xs">{fmt(dayTotal)} FCFA</span>
             </div>
             <Ledger>
               {list.map((s, i) => (
@@ -3325,7 +3325,7 @@ function HistoriqueTab({ sales }) {
                       <div style={{ color: "#16212E" }} className="text-sm">{s.items.map((it) => `${it.qty}× ${it.name}`).join(", ")}</div>
                       <div className="text-xs mt-0.5" style={{ color: "#5B6B7C" }}>{new Date(s.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · {s.sellerName} · {paymentLabel(s.paymentMethod)}</div>
                       {s.items.some((it) => it.codes && it.codes.length > 0) && (
-                        <div className="text-[11px] mt-0.5" style={{ color: "#C2610A", fontFamily: "'Carlito', sans-serif" }}>
+                        <div className="text-[11px] mt-0.5" style={{ color: "#A84F08", fontFamily: "'Carlito', sans-serif" }}>
                           {s.items.filter((it) => it.codes && it.codes.length).map((it) => it.codes.join(", ")).join(" · ")}
                         </div>
                       )}
@@ -3399,7 +3399,7 @@ function AssistantCard({ shopId, shopName, sales, products }) {
   if (quota && quota.enabled === false) {
     return (
       <div className="rounded-lg p-3 text-xs" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#5B6B7C" }}>
-        <div className="flex items-center gap-2 text-sm" style={{ color: "#16212E", fontFamily: "'Carlito', sans-serif" }}><Sparkles size={15} style={{ color: "#C2610A" }} /> Assistant IA</div>
+        <div className="flex items-center gap-2 text-sm" style={{ color: "#16212E", fontFamily: "'Carlito', sans-serif" }}><Sparkles size={15} style={{ color: "#A84F08" }} /> Assistant IA</div>
         <p className="mt-1">Bientôt disponible : pose des questions sur tes ventes et ton stock.</p>
       </div>
     );
@@ -3408,7 +3408,7 @@ function AssistantCard({ shopId, shopName, sales, products }) {
   return (
     <div className="rounded-lg p-3 space-y-2" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm" style={{ color: "#16212E", fontFamily: "'Carlito', sans-serif" }}><Sparkles size={15} style={{ color: "#C2610A" }} /> Assistant IA</div>
+        <div className="flex items-center gap-2 text-sm" style={{ color: "#16212E", fontFamily: "'Carlito', sans-serif" }}><Sparkles size={15} style={{ color: "#A84F08" }} /> Assistant IA</div>
         {quota && quota.limit ? <span className="text-xs" style={{ color: "#5B6B7C" }}>{quota.used}/{quota.limit} ce mois</span> : null}
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -3491,10 +3491,10 @@ function DashboardTab({ sales, products, goal, setGoal, shopId, shopName }) {
       <div className="rounded-lg p-3 space-y-2" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
         <div className="flex items-center justify-between">
           <span className="text-[11px]" style={{ color: "#5B6B7C" }}>Objectif de ventes du mois</span>
-          <span className="text-[11px]" style={{ color: goalPct >= 100 ? "#16A34A" : "#C2610A" }}>{goalNum > 0 ? `${goalPct} %` : "non défini"}</span>
+          <span className="text-[11px]" style={{ color: goalPct >= 100 ? "#15803D" : "#A84F08" }}>{goalNum > 0 ? `${goalPct} %` : "non défini"}</span>
         </div>
         <div className="h-2.5 rounded-full overflow-hidden" style={{ background: "#E6F0FA" }}>
-          <div className="h-full rounded-full" style={{ width: `${goalPct}%`, background: goalPct >= 100 ? "#16A34A" : "#C2610A" }} />
+          <div className="h-full rounded-full" style={{ width: `${goalPct}%`, background: goalPct >= 100 ? "#15803D" : "#A84F08" }} />
         </div>
         <div className="flex items-center justify-between gap-2 text-sm">
           <span style={{ fontFamily: "'Carlito', sans-serif", color: "#16212E" }}>{fmt(monthTotal)} FCFA{goalNum > 0 ? ` / ${fmt(goalNum)}` : ""}</span>
@@ -3521,7 +3521,7 @@ function DashboardTab({ sales, products, goal, setGoal, shopId, shopName }) {
 
       <div className="rounded-lg p-4" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
         <div className="flex items-center justify-between mb-3">
-          <span className="text-xs uppercase tracking-wide" style={{ color: "#16A34A" }}>Ventes des {DAYS} derniers jours</span>
+          <span className="text-xs uppercase tracking-wide" style={{ color: "#15803D" }}>Ventes des {DAYS} derniers jours</span>
           {bestDay && bestDay.total > 0 && (
             <span className="text-[10px]" style={{ color: "#5B6B7C" }}>Meilleur jour : {bestDay.date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })}</span>
           )}
@@ -3541,7 +3541,7 @@ function DashboardTab({ sales, products, goal, setGoal, shopId, shopName }) {
                   style={{
                     width: "100%",
                     height: `${h}%`,
-                    background: isSelected ? "#16212E" : "#C2610A",
+                    background: isSelected ? "#16212E" : "#A84F08",
                     borderRadius: "3px 3px 0 0",
                     minHeight: 2,
                   }}
@@ -3561,7 +3561,7 @@ function DashboardTab({ sales, products, goal, setGoal, shopId, shopName }) {
           {selectedDay != null ? (
             <>
               <span style={{ color: "#5B6B7C" }} className="capitalize">{dailyData[selectedDay].date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</span>
-              <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }}>{fmt(dailyData[selectedDay].total)} FCFA · {dailyData[selectedDay].count} vente{dailyData[selectedDay].count > 1 ? "s" : ""}</span>
+              <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }}>{fmt(dailyData[selectedDay].total)} FCFA · {dailyData[selectedDay].count} vente{dailyData[selectedDay].count > 1 ? "s" : ""}</span>
             </>
           ) : (
             <span className="text-xs" style={{ color: "#5B6B7C" }}>Touche une barre pour voir le détail du jour.</span>
@@ -3570,7 +3570,7 @@ function DashboardTab({ sales, products, goal, setGoal, shopId, shopName }) {
       </div>
 
       <div className="rounded-lg p-4" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
-        <div className="text-xs uppercase tracking-wide mb-3" style={{ color: "#16A34A" }}>Meilleurs articles ({DAYS} jours)</div>
+        <div className="text-xs uppercase tracking-wide mb-3" style={{ color: "#15803D" }}>Meilleurs articles ({DAYS} jours)</div>
         {topProducts.length === 0 ? (
           <div className="text-sm text-center py-4" style={{ color: "#5B6B7C" }}>Aucune vente sur la période.</div>
         ) : (
@@ -3579,10 +3579,10 @@ function DashboardTab({ sales, products, goal, setGoal, shopId, shopName }) {
               <div key={name}>
                 <div className="flex items-center justify-between text-xs mb-1 gap-2">
                   <span style={{ color: "#16212E" }} className="truncate">{name}</span>
-                  <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="shrink-0">{fmt(value)} FCFA</span>
+                  <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="shrink-0">{fmt(value)} FCFA</span>
                 </div>
                 <div style={{ height: 6, borderRadius: 3, background: "#E6F0FA" }}>
-                  <div style={{ height: 6, borderRadius: 3, background: "#C2610A", width: `${Math.max(4, Math.round((value / maxProduct) * 100))}%` }} />
+                  <div style={{ height: 6, borderRadius: 3, background: "#A84F08", width: `${Math.max(4, Math.round((value / maxProduct) * 100))}%` }} />
                 </div>
               </div>
             ))}
@@ -3592,16 +3592,16 @@ function DashboardTab({ sales, products, goal, setGoal, shopId, shopName }) {
 
       {byPayment.length > 0 && (
         <div className="rounded-lg p-4" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
-          <div className="text-xs uppercase tracking-wide mb-3" style={{ color: "#16A34A" }}>Moyens de paiement ({DAYS} jours)</div>
+          <div className="text-xs uppercase tracking-wide mb-3" style={{ color: "#15803D" }}>Moyens de paiement ({DAYS} jours)</div>
           <div className="space-y-2.5">
             {byPayment.map(([method, value]) => (
               <div key={method}>
                 <div className="flex items-center justify-between text-xs mb-1 gap-2">
                   <span style={{ color: "#16212E" }}>{paymentLabel(method)}</span>
-                  <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="shrink-0">{fmt(value)} FCFA</span>
+                  <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="shrink-0">{fmt(value)} FCFA</span>
                 </div>
                 <div style={{ height: 6, borderRadius: 3, background: "#E6F0FA" }}>
-                  <div style={{ height: 6, borderRadius: 3, background: "#C2610A", width: `${Math.max(4, Math.round((value / maxPayment) * 100))}%` }} />
+                  <div style={{ height: 6, borderRadius: 3, background: "#A84F08", width: `${Math.max(4, Math.round((value / maxPayment) * 100))}%` }} />
                 </div>
               </div>
             ))}
@@ -3626,14 +3626,14 @@ function AgendaTab({ shifts, attempts = [] }) {
   const refused = [...(attempts || [])].sort((a, b) => b.time - a.time).slice(0, 20);
 
   if (shifts.length === 0 && refused.length === 0) {
-    return <div className="py-10 text-center text-sm" style={{ color: "#16A34A99" }}>Aucune prise de service enregistrée pour l'instant.</div>;
+    return <div className="py-10 text-center text-sm" style={{ color: "#15803D99" }}>Aucune prise de service enregistrée pour l'instant.</div>;
   }
 
   return (
     <div className="space-y-5">
       {refused.length > 0 && (
-        <div className="rounded-lg p-3 space-y-2" style={{ background: "#DC4C3C10", border: "1px solid #DC4C3C55" }}>
-          <div className="text-xs uppercase tracking-wide" style={{ color: "#DC4C3C" }}>🚫 Prises de service refusées ({refused.length})</div>
+        <div className="rounded-lg p-3 space-y-2" style={{ background: "#C23B2B10", border: "1px solid #C23B2B55" }}>
+          <div className="text-xs uppercase tracking-wide" style={{ color: "#C23B2B" }}>🚫 Prises de service refusées ({refused.length})</div>
           {refused.map((a) => (
             <div key={a.id} className="flex items-center gap-2">
               {a.photo && <img src={a.photo} alt={`Selfie de ${a.name}`} className="h-12 w-9 object-cover rounded shrink-0" style={{ border: "1px solid #D5E2F0" }} />}
@@ -3647,7 +3647,7 @@ function AgendaTab({ shifts, attempts = [] }) {
       )}
       {Object.entries(byDay).map(([day, list]) => (
         <div key={day}>
-          <div className="mb-2 px-1 text-xs uppercase tracking-wide" style={{ color: "#16A34A" }}>{day}</div>
+          <div className="mb-2 px-1 text-xs uppercase tracking-wide" style={{ color: "#15803D" }}>{day}</div>
           <Ledger>
             {list.map((s, i) => (
               <Row key={s.id} n={i + 1}>
@@ -3656,10 +3656,10 @@ function AgendaTab({ shifts, attempts = [] }) {
                     <div style={{ color: "#16212E", fontFamily: "'Carlito', sans-serif" }} className="text-[15px] flex items-center gap-1.5 flex-wrap">
                       {s.name}
                       {s.locationFlag === "ok" && (
-                        <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: "#16A34A22", color: "#16A34A" }}>📍 sur place</span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: "#15803D22", color: "#15803D" }}>📍 sur place</span>
                       )}
                       {s.locationFlag === "hors_zone" && (
-                        <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: "#DC4C3C22", color: "#DC4C3C" }}>⚠️ hors zone{s.distance != null ? ` (${s.distance >= 1000 ? `${(s.distance / 1000).toFixed(1)} km` : `${s.distance} m`})` : ""}</span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: "#C23B2B22", color: "#C23B2B" }}>⚠️ hors zone{s.distance != null ? ` (${s.distance >= 1000 ? `${(s.distance / 1000).toFixed(1)} km` : `${s.distance} m`})` : ""}</span>
                       )}
                       {s.locationFlag === "non_verifiee" && (
                         <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: "#D5E2F0", color: "#5B6B7C" }}>position non vérifiée</span>
@@ -3673,11 +3673,11 @@ function AgendaTab({ shifts, attempts = [] }) {
                           {" · "}{formatDuration(s.endTime - s.time)}
                         </>
                       ) : (
-                        <span style={{ color: "#16A34A" }}> · service en cours</span>
+                        <span style={{ color: "#15803D" }}> · service en cours</span>
                       )}
                     </div>
                     {s.endAuto && (
-                      <div className="text-[9px] mt-1 inline-block px-1.5 py-0.5 rounded-full" style={{ background: "#C2610A22", color: "#C2610A" }}>
+                      <div className="text-[9px] mt-1 inline-block px-1.5 py-0.5 rounded-full" style={{ background: "#A84F0822", color: "#A84F08" }}>
                         ⏰ fin oubliée — clôturé à {new Date(s.endTime).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}, caisse non comptée
                       </div>
                     )}
@@ -3687,12 +3687,12 @@ function AgendaTab({ shifts, attempts = [] }) {
                       </div>
                     )}
                     {s.cashDiff != null && (
-                      <div className="text-[9px] mt-1 inline-block px-1.5 py-0.5 rounded-full" style={{ background: s.cashDiff === 0 ? "#16A34A22" : "#DC4C3C22", color: s.cashDiff === 0 ? "#16A34A" : "#DC4C3C" }}>
+                      <div className="text-[9px] mt-1 inline-block px-1.5 py-0.5 rounded-full" style={{ background: s.cashDiff === 0 ? "#15803D22" : "#C23B2B22", color: s.cashDiff === 0 ? "#15803D" : "#C23B2B" }}>
                         {s.cashDiff === 0 ? "💵 caisse juste" : `💵 ${s.cashDiff < 0 ? "manquant" : "excédent"} ${Math.abs(Math.round(s.cashDiff)).toLocaleString("fr-FR")} FCFA (attendu ${Math.round(s.expectedCash).toLocaleString("fr-FR")}, compté ${Math.round(s.countedCash).toLocaleString("fr-FR")})`}
                       </div>
                     )}
                     {s.endTime && s.endLocationFlag === "hors_zone" && (
-                      <div className="text-[9px] mt-1 inline-block px-1.5 py-0.5 rounded-full" style={{ background: "#DC4C3C22", color: "#DC4C3C" }}>
+                      <div className="text-[9px] mt-1 inline-block px-1.5 py-0.5 rounded-full" style={{ background: "#C23B2B22", color: "#C23B2B" }}>
                         ⚠️ fin hors zone{s.endDistance != null ? ` (${s.endDistance >= 1000 ? `${(s.endDistance / 1000).toFixed(1)} km` : `${s.endDistance} m`})` : ""}
                       </div>
                     )}
@@ -3804,19 +3804,19 @@ function PayslipModal({ data, year, month, onClose }) {
           {loanBalance > 0 && (
             <Row n={++n}>
               <div className="flex-1 flex items-center justify-between">
-                <span className="text-sm" style={{ color: "#DC4C3C" }}>Emprunt en cours à déduire</span>
-                <span style={{ fontFamily: "'Carlito', sans-serif", color: "#DC4C3C" }}>− {fmt(loanBalance)} FCFA</span>
+                <span className="text-sm" style={{ color: "#C23B2B" }}>Emprunt en cours à déduire</span>
+                <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C23B2B" }}>− {fmt(loanBalance)} FCFA</span>
               </div>
             </Row>
           )}
         </Ledger>
 
-        <div className="rounded-lg p-4 flex items-center justify-between" style={{ background: "#C2610A1A", border: "1px solid #C2610A55" }}>
+        <div className="rounded-lg p-4 flex items-center justify-between" style={{ background: "#A84F081A", border: "1px solid #A84F0855" }}>
           <span className="text-sm" style={{ color: "#16212E" }}>Montant net à verser</span>
-          <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="text-xl">{fmt(net)} FCFA</span>
+          <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="text-xl">{fmt(net)} FCFA</span>
         </div>
 
-        <p className="text-[10px]" style={{ color: "#16A34A" }}>
+        <p className="text-[10px]" style={{ color: "#15803D" }}>
           Calcul basé sur les ventes et les heures de service (Agenda) enregistrées dans MTE Registre pour la période sélectionnée — document indicatif à intégrer dans ta comptabilité.
         </p>
 
@@ -3913,27 +3913,27 @@ function PaieTab({ sales, sellers, cashiers, shifts, currentUser, isAdmin, expen
         <div className="rounded-lg p-3 space-y-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
           <div className="flex items-center justify-between text-sm">
             <span style={{ color: "#5B6B7C" }}>Ventes du mois</span>
-            <span style={{ fontFamily: "'Carlito', sans-serif", color: "#16A34A" }}>{fmt(totalSalesPeriod)} FCFA</span>
+            <span style={{ fontFamily: "'Carlito', sans-serif", color: "#15803D" }}>{fmt(totalSalesPeriod)} FCFA</span>
           </div>
           <div className="flex items-center justify-between text-sm">
             <span style={{ color: "#5B6B7C" }}>Dépenses du mois</span>
-            <span style={{ fontFamily: "'Carlito', sans-serif", color: "#DC4C3C" }}>− {fmt(totalExpensesPeriod)} FCFA</span>
+            <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C23B2B" }}>− {fmt(totalExpensesPeriod)} FCFA</span>
           </div>
           <div className="flex items-center justify-between text-sm">
             <span style={{ color: "#5B6B7C" }}>Salaires du mois (net)</span>
-            <span style={{ fontFamily: "'Carlito', sans-serif", color: "#DC4C3C" }}>− {fmt(totalPayroll)} FCFA</span>
+            <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C23B2B" }}>− {fmt(totalPayroll)} FCFA</span>
           </div>
           <div className="flex items-center justify-between text-sm pt-2" style={{ borderTop: "1px solid #D5E2F0" }}>
             <span style={{ color: "#16212E", fontFamily: "'Carlito', sans-serif" }}>Bilan net</span>
-            <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }}>{fmt(totalSalesPeriod - totalExpensesPeriod - totalPayroll)} FCFA</span>
+            <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }}>{fmt(totalSalesPeriod - totalExpensesPeriod - totalPayroll)} FCFA</span>
           </div>
         </div>
       )}
 
       {sellers.length === 0 && (cashiers || []).length === 0 ? (
-        <div className="py-6 text-center text-sm" style={{ color: "#16A34A99" }}>Aucun vendeur ni caissier enregistré pour l'instant.</div>
+        <div className="py-6 text-center text-sm" style={{ color: "#15803D99" }}>Aucun vendeur ni caissier enregistré pour l'instant.</div>
       ) : rows.length === 0 ? (
-        <div className="py-6 text-center text-sm" style={{ color: "#16A34A99" }}>Aucun accès à afficher.</div>
+        <div className="py-6 text-center text-sm" style={{ color: "#15803D99" }}>Aucun accès à afficher.</div>
       ) : (
         <Ledger>
           {rows.map((r, i) => (
@@ -3947,7 +3947,7 @@ function PaieTab({ sales, sellers, cashiers, shifts, currentUser, isAdmin, expen
                     {r.loanBalance > 0 && ` · doit ${fmt(r.loanBalance)} FCFA`}
                   </div>
                 </div>
-                <div style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="text-sm">{fmt(r.net)} FCFA</div>
+                <div style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="text-sm">{fmt(r.net)} FCFA</div>
               </button>
             </Row>
           ))}
@@ -3956,7 +3956,7 @@ function PaieTab({ sales, sellers, cashiers, shifts, currentUser, isAdmin, expen
 
       {isAdmin && (
         <div className="space-y-2">
-          <p className="text-xs uppercase tracking-wide px-1" style={{ color: "#16A34A" }}>Dépenses</p>
+          <p className="text-xs uppercase tracking-wide px-1" style={{ color: "#15803D" }}>Dépenses</p>
           <div className="flex gap-2">
             <input
               value={expLabel}
@@ -3973,7 +3973,7 @@ function PaieTab({ sales, sellers, cashiers, shifts, currentUser, isAdmin, expen
               className="w-28 px-3 py-2 rounded-md text-sm outline-none"
               style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E", fontFamily: "'Carlito', sans-serif" }}
             />
-            <button onClick={addExpense} className="px-3 rounded-md" style={{ background: "#C2610A", color: "#E6F0FA" }}>
+            <button onClick={addExpense} className="px-3 rounded-md" style={{ background: "#A84F08", color: "#E6F0FA" }}>
               <Plus size={16} />
             </button>
           </div>
@@ -3987,8 +3987,8 @@ function PaieTab({ sales, sellers, cashiers, shifts, currentUser, isAdmin, expen
                       <div className="text-xs mt-0.5" style={{ color: "#5B6B7C" }}>{new Date(e.date).toLocaleDateString("fr-FR")}</div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span style={{ fontFamily: "'Carlito', sans-serif", color: "#DC4C3C" }} className="text-sm">{fmt(e.amount)} FCFA</span>
-                      <button onClick={() => onDeleteExpense(e.id)} style={{ color: "#16A34A" }}><Trash2 size={14} /></button>
+                      <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C23B2B" }} className="text-sm">{fmt(e.amount)} FCFA</span>
+                      <button onClick={() => onDeleteExpense(e.id)} style={{ color: "#15803D" }}><Trash2 size={14} /></button>
                     </div>
                   </div>
                 </Row>
@@ -4027,9 +4027,9 @@ function PurchasesModal({ products, purchases, onAdd, onDelete, onClose }) {
           <button onClick={onClose}><X size={18} style={{ color: "#5B6B7C" }} /></button>
         </div>
 
-        <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#C2610A1A" }}>
+        <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#A84F081A" }}>
           <span className="text-sm" style={{ color: "#16212E" }}>Total des achats enregistrés</span>
-          <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="text-lg">{fmt(total)} FCFA</span>
+          <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="text-lg">{fmt(total)} FCFA</span>
         </div>
 
         <div className="space-y-2 p-3 rounded-lg" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
@@ -4040,7 +4040,7 @@ function PurchasesModal({ products, purchases, onAdd, onDelete, onClose }) {
             <input type="number" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="Quantité" className="px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E", fontFamily: "'Carlito', sans-serif" }} />
             <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant payé (FCFA)" className="px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E", fontFamily: "'Carlito', sans-serif" }} />
           </div>
-          <button onClick={add} disabled={!supplier.trim() || !productName.trim() || !amount} className="w-full py-2 rounded-md text-sm font-medium disabled:opacity-40" style={{ background: "#C2610A", color: "#FFFFFF" }}>
+          <button onClick={add} disabled={!supplier.trim() || !productName.trim() || !amount} className="w-full py-2 rounded-md text-sm font-medium disabled:opacity-40" style={{ background: "#A84F08", color: "#FFFFFF" }}>
             Ajouter l'achat
           </button>
         </div>
@@ -4054,8 +4054,8 @@ function PurchasesModal({ products, purchases, onAdd, onDelete, onClose }) {
                 <div className="text-xs" style={{ color: "#5B6B7C" }}>{p.supplier} · {new Date(p.date).toLocaleDateString("fr-FR")}</div>
               </div>
               <div className="flex items-center gap-2">
-                <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }}>{fmt(p.amount)} FCFA</span>
-                <button onClick={() => onDelete(p.id)}><Trash2 size={14} style={{ color: "#DC4C3C" }} /></button>
+                <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }}>{fmt(p.amount)} FCFA</span>
+                <button onClick={() => onDelete(p.id)}><Trash2 size={14} style={{ color: "#C23B2B" }} /></button>
               </div>
             </div>
           ))}
@@ -4093,9 +4093,9 @@ function ClotureModal({ sales, closures, onSave, onClose }) {
           Depuis la dernière clôture {lastClosure ? `(${new Date(lastClosure.date).toLocaleString("fr-FR")})` : "(jamais effectuée)"}, {cashSales.length} vente{cashSales.length > 1 ? "s" : ""} en espèces.
         </p>
 
-        <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#C2610A1A" }}>
+        <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#A84F081A" }}>
           <span className="text-sm" style={{ color: "#16212E" }}>Total théorique (espèces)</span>
-          <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="text-lg">{fmt(theoretical)} FCFA</span>
+          <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="text-lg">{fmt(theoretical)} FCFA</span>
         </div>
 
         <div>
@@ -4111,15 +4111,15 @@ function ClotureModal({ sales, closures, onSave, onClose }) {
         </div>
 
         {diff !== null && (
-          <div className="rounded-lg p-3 text-center" style={{ background: diff === 0 ? "#16A34A1A" : "#DC4C3C1A" }}>
-            <div style={{ fontFamily: "'Carlito', sans-serif", color: diff === 0 ? "#16A34A" : "#DC4C3C" }} className="text-xl">
+          <div className="rounded-lg p-3 text-center" style={{ background: diff === 0 ? "#15803D1A" : "#C23B2B1A" }}>
+            <div style={{ fontFamily: "'Carlito', sans-serif", color: diff === 0 ? "#15803D" : "#C23B2B" }} className="text-xl">
               {diff === 0 ? "Caisse juste ✓" : `${diff > 0 ? "+" : ""}${fmt(diff)} FCFA`}
             </div>
             <div className="text-xs mt-1" style={{ color: "#5B6B7C" }}>{diff === 0 ? "Aucun écart" : diff > 0 ? "Surplus en caisse" : "Manque en caisse"}</div>
           </div>
         )}
 
-        <button onClick={save} disabled={counted === ""} className="w-full py-2.5 rounded-lg text-sm font-medium disabled:opacity-40" style={{ background: "#16A34A", color: "#E6F0FA" }}>
+        <button onClick={save} disabled={counted === ""} className="w-full py-2.5 rounded-lg text-sm font-medium disabled:opacity-40" style={{ background: "#15803D", color: "#E6F0FA" }}>
           Enregistrer la clôture
         </button>
 
@@ -4130,7 +4130,7 @@ function ClotureModal({ sales, closures, onSave, onClose }) {
               {history.map((c) => (
                 <div key={c.id} className="flex items-center justify-between text-xs p-2 rounded-md" style={{ background: "#E6F0FA" }}>
                   <span style={{ color: "#5B6B7C" }}>{new Date(c.date).toLocaleDateString("fr-FR")}</span>
-                  <span style={{ fontFamily: "'Carlito', sans-serif", color: c.diff === 0 ? "#16A34A" : "#DC4C3C" }}>{c.diff > 0 ? "+" : ""}{fmt(c.diff)} FCFA</span>
+                  <span style={{ fontFamily: "'Carlito', sans-serif", color: c.diff === 0 ? "#15803D" : "#C23B2B" }}>{c.diff > 0 ? "+" : ""}{fmt(c.diff)} FCFA</span>
                 </div>
               ))}
             </div>
@@ -4191,11 +4191,11 @@ function DevisModal({ products, clients, shopName, receiptFormat, onClose }) {
               <input value={l.name} onChange={(e) => updateLine(l.id, { name: e.target.value })} placeholder="Article" list="devis-products" className="flex-1 px-2 py-1.5 rounded-md text-xs outline-none" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E" }} />
               <input type="number" value={l.qty} onChange={(e) => updateLine(l.id, { qty: e.target.value })} className="w-12 px-1 py-1.5 rounded-md text-xs text-center outline-none" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E", fontFamily: "'Carlito', sans-serif" }} />
               <input type="number" value={l.price} onChange={(e) => updateLine(l.id, { price: e.target.value })} placeholder="Prix" className="w-20 px-1 py-1.5 rounded-md text-xs text-right outline-none" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16212E", fontFamily: "'Carlito', sans-serif" }} />
-              <button onClick={() => removeLine(l.id)} className="no-print"><X size={14} style={{ color: "#DC4C3C" }} /></button>
+              <button onClick={() => removeLine(l.id)} className="no-print"><X size={14} style={{ color: "#C23B2B" }} /></button>
             </div>
           ))}
           <datalist id="devis-products">{products.map((p) => <option key={p.id} value={p.name} />)}</datalist>
-          <button onClick={addLine} className="text-xs flex items-center gap-1 no-print" style={{ color: "#C2610A" }}><Plus size={12} /> Ajouter une ligne</button>
+          <button onClick={addLine} className="text-xs flex items-center gap-1 no-print" style={{ color: "#A84F08" }}><Plus size={12} /> Ajouter une ligne</button>
         </div>
 
         <div className="border-t pt-2 flex items-center justify-between" style={{ borderColor: "#D5E2F0" }}>
@@ -4228,7 +4228,7 @@ function SafetyPanel({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
   };
   return (
     <div>
-      <div className="text-xs uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{ color: "#16A34A" }}>
+      <div className="text-xs uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{ color: "#15803D" }}>
         <Lock size={13} /> Sécurité et sauvegarde
       </div>
       <div className="rounded-lg p-3 space-y-3" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
@@ -4249,19 +4249,19 @@ function SafetyPanel({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
           </p>
           <p className="text-[11px]" style={{ color: "#5B6B7C" }}>Une sauvegarde automatique est faite chaque jour quand le gérant se connecte.</p>
           <div className="flex gap-2">
-            <button disabled={busy} onClick={() => run(onBackup, "✓ Sauvegarde enregistrée.", "Échec de la sauvegarde.")} className="flex-1 py-2 rounded-md text-sm font-medium disabled:opacity-50" style={{ background: "#C2610A", color: "#FFFFFF" }}>
+            <button disabled={busy} onClick={() => run(onBackup, "✓ Sauvegarde enregistrée.", "Échec de la sauvegarde.")} className="flex-1 py-2 rounded-md text-sm font-medium disabled:opacity-50" style={{ background: "#A84F08", color: "#FFFFFF" }}>
               Sauvegarder maintenant
             </button>
             <button
               disabled={busy || !backupInfo}
               onClick={() => { if (window.confirm("Restaurer la dernière sauvegarde ? Les données actuelles (articles, ventes, clients, personnel) seront REMPLACÉES par celles de la sauvegarde.")) run(onRestore, "✓ Sauvegarde restaurée.", "Échec de la restauration."); }}
               className="flex-1 py-2 rounded-md text-sm font-medium disabled:opacity-40"
-              style={{ background: "#FFFFFF", border: "1px solid #DC4C3C55", color: "#DC4C3C" }}
+              style={{ background: "#FFFFFF", border: "1px solid #C23B2B55", color: "#C23B2B" }}
             >
               Restaurer
             </button>
           </div>
-          {msg && <p className="text-xs" style={{ color: msg.startsWith("✓") ? "#16A34A" : "#DC4C3C" }}>{msg}</p>}
+          {msg && <p className="text-xs" style={{ color: msg.startsWith("✓") ? "#15803D" : "#C23B2B" }}>{msg}</p>}
         </div>
       </div>
     </div>
@@ -4291,7 +4291,7 @@ function CategoryManager({ categories, products, onSave, onRename, title = "Cat�
   };
   return (
     <div>
-      <div className="text-xs uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{ color: "#16A34A" }}>
+      <div className="text-xs uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{ color: "#15803D" }}>
         <Package size={13} /> {title}
       </div>
       <div className="rounded-lg p-3 space-y-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
@@ -4301,20 +4301,20 @@ function CategoryManager({ categories, products, onSave, onRename, title = "Cat�
             {editing === c ? (
               <>
                 <input autoFocus value={editValue} onChange={(e) => setEditValue(e.target.value)} onKeyDown={(e) => e.key === "Enter" && commitRename()} className="flex-1 min-w-0 px-3 py-1.5 rounded-md text-sm outline-none" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }} />
-                <button onClick={commitRename} className="text-xs px-2 py-1.5 rounded-md" style={{ background: "#16A34A", color: "#FFFFFF" }}>OK</button>
+                <button onClick={commitRename} className="text-xs px-2 py-1.5 rounded-md" style={{ background: "#15803D", color: "#FFFFFF" }}>OK</button>
               </>
             ) : (
               <>
                 <span className="flex-1 min-w-0 truncate text-sm" style={{ color: "#16212E" }}>{c} <span className="text-xs" style={{ color: "#5B6B7C" }}>({countOf(c)})</span></span>
-                <button onClick={() => { setEditing(c); setEditValue(c); }} className="text-xs px-2 py-1" style={{ color: "#C2610A" }}>Renommer</button>
-                <button onClick={() => remove(c)} className="text-xs px-2 py-1" style={{ color: "#DC4C3C" }}>Supprimer</button>
+                <button onClick={() => { setEditing(c); setEditValue(c); }} className="text-xs px-2 py-1" style={{ color: "#A84F08" }}>Renommer</button>
+                <button onClick={() => remove(c)} className="text-xs px-2 py-1" style={{ color: "#C23B2B" }}>Supprimer</button>
               </>
             )}
           </div>
         ))}
         <div className="flex items-center gap-2 pt-1">
           <input value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder={placeholder} className="flex-1 min-w-0 px-3 py-2 rounded-md text-sm outline-none" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }} />
-          <button onClick={add} className="px-3 py-2 rounded-md text-sm font-medium shrink-0" style={{ background: "#C2610A", color: "#FFFFFF" }}>Ajouter</button>
+          <button onClick={add} className="px-3 py-2 rounded-md text-sm font-medium shrink-0" style={{ background: "#A84F08", color: "#FFFFFF" }}>Ajouter</button>
         </div>
       </div>
     </div>
@@ -4367,7 +4367,7 @@ function PublicPageCard({ shopId, shopName, publicSlug, setPublicSlug, publicPho
   const st = { background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" };
   return (
     <div>
-      <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Page publique du commerce</div>
+      <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Page publique du commerce</div>
       <div className="rounded-lg p-3 space-y-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
         <p className="text-xs" style={{ color: "#5B6B7C" }}>Une page web à partager avec tes clients : tes produits avec photo et prix, ta chaîne WhatsApp et un bouton pour commander. Le stock exact et tes coûts ne sont jamais affichés.</p>
         <label className="block"><span className="text-xs block mb-1" style={{ color: "#5B6B7C" }}>Nom dans le lien</span>
@@ -4382,7 +4382,7 @@ function PublicPageCard({ shopId, shopName, publicSlug, setPublicSlug, publicPho
             <div className="grid grid-cols-3 gap-2">
               <a href={url} target="_blank" rel="noopener noreferrer" className="min-h-[44px] rounded-lg text-sm flex items-center justify-center" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}>Voir</a>
               <button type="button" className="min-h-[44px] rounded-lg text-sm" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }} onClick={async () => { try { await navigator.clipboard.writeText(url); setMsg({ t: "Lien copié.", bad: false }); } catch (e) { setMsg({ t: url, bad: false }); } }}>Copier</button>
-              <button type="button" className="min-h-[44px] rounded-lg text-sm font-medium" style={{ background: "#16A34A1A", color: "#15803D", border: "1px solid #16A34A55" }} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`🛍️ Découvrez ${shopName || "notre commerce"} : produits, prix et commande sur WhatsApp → ${url}`)}`, "_blank")}>Partager</button>
+              <button type="button" className="min-h-[44px] rounded-lg text-sm font-medium" style={{ background: "#15803D1A", color: "#15803D", border: "1px solid #15803D55" }} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`🛍️ Découvrez ${shopName || "notre commerce"} : produits, prix et commande sur WhatsApp → ${url}`)}`, "_blank")}>Partager</button>
             </div>
             <button type="button" disabled={busy} onClick={unpublish} className="w-full min-h-[44px] text-sm" style={{ color: "#B3321F" }}>Retirer ma page</button>
           </div>
@@ -4715,7 +4715,7 @@ function ChangeGerantPassword({ shopId, adminPin, setAdminPin }) {
   const st = { background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" };
   return (
     <div>
-      <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Mot de passe gérant</div>
+      <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Mot de passe gérant</div>
       <div className="rounded-lg p-3 space-y-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
         <input type={t} value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" autoCapitalize="none" placeholder="Mot de passe actuel" aria-label="Mot de passe actuel" className={inp} style={st} />
         <input type={t} value={n1} onChange={(e) => setN1(e.target.value)} autoComplete="new-password" autoCapitalize="none" placeholder="Nouveau mot de passe (6 caractères min.)" aria-label="Nouveau mot de passe" className={inp} style={st} />
@@ -4844,7 +4844,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
             <div className="text-sm font-medium" style={{ color: "#16212E" }}>Registre Mobile Money</div>
             <div className="text-xs" style={{ color: "#5B6B7C" }}>Notez vos dépôts, retraits et transferts Moov et Mixx by Yas, avec le float et les commissions. L'argent ne passe pas par l'application.</div>
           </div>
-          <button role="switch" aria-checked={!!momoEnabled} aria-label="Activer le Registre Mobile Money" onClick={() => setMomoEnabled(!momoEnabled)} className="shrink-0 min-h-[44px] min-w-[56px] rounded-full relative" style={{ background: momoEnabled ? "#16A34A" : "#D5E2F0" }}>
+          <button role="switch" aria-checked={!!momoEnabled} aria-label="Activer le Registre Mobile Money" onClick={() => setMomoEnabled(!momoEnabled)} className="shrink-0 min-h-[44px] min-w-[56px] rounded-full relative" style={{ background: momoEnabled ? "#15803D" : "#D5E2F0" }}>
             <span className="absolute top-1/2 -translate-y-1/2 rounded-full" style={{ width: 24, height: 24, background: "#FFFFFF", left: momoEnabled ? 28 : 4, transition: "left .15s" }} />
           </button>
         </div>
@@ -4852,14 +4852,14 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "business" && (<>
       {isAdmin && (
         <div>
-          <p className="text-xs uppercase tracking-wide mb-2 px-1" style={{ color: "#16A34A" }}>Rapports</p>
+          <p className="text-xs uppercase tracking-wide mb-2 px-1" style={{ color: "#15803D" }}>Rapports</p>
           <div className="flex gap-2">
             {[["day", "Jour"], ["week", "Semaine"], ["month", "Mois"]].map(([id, label]) => (
               <button
                 key={id}
                 onClick={() => setReportPeriod(id)}
                 className="flex-1 py-2 rounded-lg text-sm"
-                style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#C2610A" }}
+                style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#A84F08" }}
               >
                 {label}
               </button>
@@ -4872,9 +4872,9 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "shop" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Code de ce commerce</div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Code de ce commerce</div>
           <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
-            <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A", letterSpacing: "0.15em" }} className="text-sm">{shopId}</span>
+            <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08", letterSpacing: "0.15em" }} className="text-sm">{shopId}</span>
           </div>
           <p className="text-[10px] mt-1.5" style={{ color: "#5B6B7C" }}>Donne ce code à tes employés ou utilise-le sur un autre appareil pour rejoindre ce même registre.</p>
         </div>
@@ -4884,7 +4884,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "shop" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Nom du commerce</div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Nom du commerce</div>
           <input
             value={shopName || ""}
             onChange={(e) => setShopName(e.target.value)}
@@ -4900,7 +4900,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "shop" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Logo du commerce</div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Logo du commerce</div>
           <div className="rounded-lg p-3 flex items-center gap-3" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
             <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 flex items-center justify-center" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
               {shopLogoUrl ? (
@@ -4912,15 +4912,15 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
             <div className="flex-1 min-w-0 space-y-1.5">
               <p className="text-xs" style={{ color: "#5B6B7C" }}>Mets la photo du logo de ta {BUSINESS_TYPES[businessType]?.label?.toLowerCase() || "commerce"} : elle apparaîtra en haut de l'application une fois connecté.</p>
               <div className="flex items-center gap-2 flex-wrap">
-                <label className="px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer" style={{ background: "#C2610A", color: "#FFFFFF" }}>
+                <label className="px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer" style={{ background: "#A84F08", color: "#FFFFFF" }}>
                   {logoUploading ? "Envoi…" : shopLogoUrl ? "Changer" : "Ajouter une photo"}
                   <input type="file" accept="image/*" className="hidden" onChange={handleLogoChange} disabled={logoUploading} />
                 </label>
                 {shopLogoUrl && !logoUploading && (
-                  <button onClick={removeLogo} className="text-xs" style={{ color: "#DC4C3C" }}>Retirer</button>
+                  <button onClick={removeLogo} className="text-xs" style={{ color: "#C23B2B" }}>Retirer</button>
                 )}
               </div>
-              {logoError && <p className="text-[10px]" style={{ color: "#DC4C3C" }}>{logoError}</p>}
+              {logoError && <p className="text-[10px]" style={{ color: "#C23B2B" }}>{logoError}</p>}
             </div>
           </div>
         </div>
@@ -4940,7 +4940,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "shop" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{ color: "#16A34A" }}>
+          <div className="text-xs uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{ color: "#15803D" }}>
             <ScanLine size={13} /> Emplacement du commerce
           </div>
           <div className="rounded-lg p-3 space-y-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
@@ -4952,15 +4952,15 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                 onClick={captureShopLocation}
                 disabled={capturingLocation}
                 className="px-4 py-2 rounded-md text-sm font-medium disabled:opacity-50 flex items-center gap-2"
-                style={{ background: "#C2610A", color: "#FFFFFF" }}
+                style={{ background: "#A84F08", color: "#FFFFFF" }}
               >
                 {capturingLocation ? (<><Loader2 size={14} className="animate-spin" /> Localisation…</>) : (shopLocation ? "Mettre à jour la position" : "Enregistrer la position actuelle")}
               </button>
               {shopLocation && (
-                <span className="text-xs" style={{ color: "#16A34A" }}>✓ Position enregistrée</span>
+                <span className="text-xs" style={{ color: "#15803D" }}>✓ Position enregistrée</span>
               )}
             </div>
-            {locationError && <p className="text-[10px]" style={{ color: "#DC4C3C" }}>{locationError}</p>}
+            {locationError && <p className="text-[10px]" style={{ color: "#C23B2B" }}>{locationError}</p>}
             {!shopLocation && !locationError && (
               <p className="text-[10px]" style={{ color: "#5B6B7C" }}>Aucune position enregistrée pour l'instant : les prises de service seront marquées "non vérifiées".</p>
             )}
@@ -4972,7 +4972,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "alerts" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Numéros WhatsApp d'alerte (jusqu'à 3)</div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Numéros WhatsApp d'alerte (jusqu'à 3)</div>
           <div className="rounded-lg p-3 space-y-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
             <p className="text-xs" style={{ color: "#5B6B7C" }}>
               Les alertes de stock bas et les rapports proposent un bouton par numéro. Écris le numéro avec ou sans l'indicatif (le Togo, +228, est ajouté si besoin).
@@ -5001,11 +5001,11 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
               <button
                 onClick={() => { setAlertPhones(phonesDraft.map((p) => ({ name: p.name.trim(), phone: p.phone.trim() })).filter((p) => waPhone(p.phone)).slice(0, 3)); setPhonesSaved(true); }}
                 className="px-4 py-2 rounded-md text-sm font-medium"
-                style={{ background: "#C2610A", color: "#FFFFFF" }}
+                style={{ background: "#A84F08", color: "#FFFFFF" }}
               >
                 Enregistrer
               </button>
-              {phonesSaved && <span className="text-xs" style={{ color: "#16A34A" }}>✓ Numéros enregistrés</span>}
+              {phonesSaved && <span className="text-xs" style={{ color: "#15803D" }}>✓ Numéros enregistrés</span>}
             </div>
           </div>
         </div>
@@ -5015,7 +5015,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "alerts" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{ color: "#16A34A" }}>
+          <div className="text-xs uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{ color: "#15803D" }}>
             <Send size={13} /> Email du gérant
           </div>
           <div className="rounded-lg p-3 space-y-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
@@ -5034,11 +5034,11 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
               <button
                 onClick={() => { setGerantEmail(emailDraft.trim()); setEmailSaved(true); }}
                 className="px-4 py-2 rounded-md text-sm font-medium"
-                style={{ background: "#C2610A", color: "#FFFFFF" }}
+                style={{ background: "#A84F08", color: "#FFFFFF" }}
               >
                 Enregistrer
               </button>
-              {emailSaved && <span className="text-xs" style={{ color: "#16A34A" }}>✓ Email enregistré</span>}
+              {emailSaved && <span className="text-xs" style={{ color: "#15803D" }}>✓ Email enregistré</span>}
             </div>
           </div>
         </div>
@@ -5048,7 +5048,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "business" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Fidélité client</div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Fidélité client</div>
           <div className="rounded-lg p-3 space-y-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
             <p className="text-xs" style={{ color: "#5B6B7C" }}>Donne 1 point de fidélité tous les X FCFA dépensés par un client. Laisse à 0 pour désactiver.</p>
             <div className="flex items-center gap-2">
@@ -5060,11 +5060,11 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                 className="flex-1 px-3 py-2 rounded-md text-sm outline-none"
                 style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E", fontFamily: "'Carlito', sans-serif" }}
               />
-              <button onClick={() => setLoyaltyRate(parseInt(loyaltyDraft) || 0)} className="px-4 py-2 rounded-md text-sm font-medium" style={{ background: "#C2610A", color: "#FFFFFF" }}>
+              <button onClick={() => setLoyaltyRate(parseInt(loyaltyDraft) || 0)} className="px-4 py-2 rounded-md text-sm font-medium" style={{ background: "#A84F08", color: "#FFFFFF" }}>
                 Enregistrer
               </button>
             </div>
-            {loyaltyRate > 0 && <p className="text-[10px]" style={{ color: "#16A34A" }}>✓ Actif : 1 point par {fmt(loyaltyRate)} FCFA dépensés. Visible sur chaque fiche client.</p>}
+            {loyaltyRate > 0 && <p className="text-[10px]" style={{ color: "#15803D" }}>✓ Actif : 1 point par {fmt(loyaltyRate)} FCFA dépensés. Visible sur chaque fiche client.</p>}
           </div>
         </div>
       )}
@@ -5077,10 +5077,10 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
         const avg = allReviews.reduce((s, r) => s + r.rating, 0) / allReviews.length;
         return (
           <div>
-            <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Avis clients</div>
+            <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Avis clients</div>
             <div className="rounded-lg p-3 flex items-center justify-between" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
-              <span className="text-sm flex items-center gap-1.5" style={{ color: "#16212E" }}><Star size={14} style={{ color: "#C2610A" }} /> Note moyenne</span>
-              <span style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="text-lg">{avg.toFixed(1)} / 5 <span className="text-xs" style={{ color: "#5B6B7C", fontFamily: "'Carlito', sans-serif" }}>({allReviews.length} avis)</span></span>
+              <span className="text-sm flex items-center gap-1.5" style={{ color: "#16212E" }}><Star size={14} style={{ color: "#A84F08" }} /> Note moyenne</span>
+              <span style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="text-lg">{avg.toFixed(1)} / 5 <span className="text-xs" style={{ color: "#5B6B7C", fontFamily: "'Carlito', sans-serif" }}>({allReviews.length} avis)</span></span>
             </div>
           </div>
         );
@@ -5098,7 +5098,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "online" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Chaîne WhatsApp du commerce</div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Chaîne WhatsApp du commerce</div>
           <div className="rounded-lg p-3 space-y-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
             <input value={channelDraft} onChange={(e) => { setChannelDraft(e.target.value); setChannelMsg(""); }} inputMode="url" placeholder="https://whatsapp.com/channel/…" aria-label="Lien de ta chaîne WhatsApp" className="w-full px-3 min-h-[44px] rounded-lg outline-none text-base" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }} />
             <div className="grid grid-cols-2 gap-2">
@@ -5107,7 +5107,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                 if (v && !/^https:\/\/(www\.)?whatsapp\.com\/channel\/[\w-]{10,}\/?$/.test(v)) { setChannelMsg("Lien invalide : il doit commencer par https://whatsapp.com/channel/"); return; }
                 setShopChannel(v); setChannelMsg(v ? "✓ Enregistré : le lien apparaît sur tes tickets." : "Lien retiré.");
               }}>Enregistrer</button>
-              <button type="button" disabled={!shopChannel} className="min-h-[44px] rounded-lg text-sm font-medium disabled:opacity-40" style={{ background: "#16A34A1A", color: "#15803D", border: "1px solid #16A34A55" }} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`📢 Suivez ${shopName || "notre commerce"} sur WhatsApp pour ne rien rater de nos nouveautés et promotions : ${shopChannel}`)}`, "_blank")}>Partager</button>
+              <button type="button" disabled={!shopChannel} className="min-h-[44px] rounded-lg text-sm font-medium disabled:opacity-40" style={{ background: "#15803D1A", color: "#15803D", border: "1px solid #15803D55" }} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`📢 Suivez ${shopName || "notre commerce"} sur WhatsApp pour ne rien rater de nos nouveautés et promotions : ${shopChannel}`)}`, "_blank")}>Partager</button>
             </div>
             {channelMsg && <p role="status" className="text-xs" style={{ color: channelMsg.startsWith("Lien invalide") ? "#B3321F" : "#15803D" }}>{channelMsg}</p>}
             <p className="text-[10px]" style={{ color: "#5B6B7C" }}>Crée ta chaîne dans WhatsApp (Actus → + → Créer une chaîne), copie son lien ici : il sera imprimé sur tes tickets et envoyé aux clients avec leur ticket WhatsApp.</p>
@@ -5119,14 +5119,14 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "business" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Format du ticket imprimé</div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Format du ticket imprimé</div>
           <div className="grid grid-cols-3 gap-2">
             {[["58mm", "58 mm"], ["80mm", "80 mm"], ["a4", "A4 / normal"]].map(([id, label]) => (
               <button
                 key={id}
                 onClick={() => setReceiptFormat(id)}
                 className="py-2.5 rounded-lg text-sm"
-                style={{ background: receiptFormat === id ? "#C2610A22" : "#E6F0FA", border: `1px solid ${receiptFormat === id ? "#C2610A" : "#D5E2F0"}`, color: receiptFormat === id ? "#C2610A" : "#5B6B7C" }}
+                style={{ background: receiptFormat === id ? "#A84F0822" : "#E6F0FA", border: `1px solid ${receiptFormat === id ? "#A84F08" : "#D5E2F0"}`, color: receiptFormat === id ? "#A84F08" : "#5B6B7C" }}
               >
                 {label}
               </button>
@@ -5139,7 +5139,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
 
       {page === "shop" && (<>
       <div>
-        <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Type de commerce</div>
+        <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Type de commerce</div>
         <div className="grid grid-cols-2 gap-2">
           {Object.entries(BUSINESS_TYPES).map(([key, v]) => (
             <button
@@ -5147,7 +5147,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
               disabled={!isAdmin}
               onClick={() => setBusinessType(key)}
               className="p-3 rounded-lg text-left text-sm flex items-center gap-2 disabled:opacity-40"
-              style={{ background: businessType === key ? "#C2610A22" : "#E6F0FA", border: `1px solid ${businessType === key ? "#C2610A" : "#D5E2F0"}`, color: "#16212E" }}
+              style={{ background: businessType === key ? "#A84F0822" : "#E6F0FA", border: `1px solid ${businessType === key ? "#A84F08" : "#D5E2F0"}`, color: "#16212E" }}
             >
               <span>{v.icon}</span> {v.label}
             </button>
@@ -5159,7 +5159,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "shop" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Heures d'ouverture</div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Heures d'ouverture</div>
           <div className="flex items-center gap-3">
             <div className="flex-1">
               <label className="text-xs" style={{ color: "#5B6B7C" }}>Ouverture</label>
@@ -5189,14 +5189,14 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "team" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Accès vendeurs</div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Accès vendeurs</div>
           <div className="space-y-2 mb-3">
             {sellers.length === 0 && <p className="text-xs" style={{ color: "#5B6B7C" }}>Aucun vendeur pour l'instant.</p>}
             {sellers.map((s) => (
               <div key={s.id} className="rounded-lg p-3" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
                 <div className="flex items-center justify-between">
                   <span className="text-sm flex items-center gap-2 flex-1 min-w-0">
-                    <User size={14} style={{ color: "#16A34A" }} className="shrink-0" />
+                    <User size={14} style={{ color: "#15803D" }} className="shrink-0" />
                     <input
                       value={s.name}
                       onChange={(e) => onRenameSeller(s.id, e.target.value)}
@@ -5215,7 +5215,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                       />
                       <span className="text-xs" style={{ color: "#5B6B7C" }}>%</span>
                     </div>
-                    <button onClick={() => onRemoveSeller(s.id)} className="text-xs" style={{ color: "#DC4C3C" }}><Trash2 size={14} /></button>
+                    <button onClick={() => onRemoveSeller(s.id)} className="text-xs" style={{ color: "#C23B2B" }}><Trash2 size={14} /></button>
                   </div>
                 </div>
                 <label className="flex items-center gap-2 mt-2 cursor-pointer select-none">
@@ -5234,13 +5234,13 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                   <span className="text-[11px]" style={{ color: "#5B6B7C" }}>FCFA/h</span>
                 </div>
                 <div className="flex items-center justify-between mt-2 pt-2" style={{ borderTop: "1px solid #D5E2F0" }}>
-                  <span className="text-[11px]" style={{ color: (s.loanBalance || 0) > 0 ? "#DC4C3C" : "#5B6B7C" }}>
+                  <span className="text-[11px]" style={{ color: (s.loanBalance || 0) > 0 ? "#C23B2B" : "#5B6B7C" }}>
                     {(s.loanBalance || 0) > 0 ? `Doit ${fmt(s.loanBalance)} FCFA` : "Aucun emprunt"}
                   </span>
                   <button
                     onClick={() => toggleLoanEditor("seller", s.id)}
                     className="text-[11px] px-2 py-1 rounded flex items-center gap-1"
-                    style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#C2610A" }}
+                    style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#A84F08" }}
                   >
                     <Banknote size={12} /> Emprunt
                   </button>
@@ -5263,10 +5263,10 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                       style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}
                     />
                     <div className="flex gap-2">
-                      <button onClick={() => submitLoan("emprunt")} className="flex-1 py-1.5 rounded-md text-xs" style={{ background: "#DC4C3C1A", color: "#DC4C3C" }}>
+                      <button onClick={() => submitLoan("emprunt")} className="flex-1 py-1.5 rounded-md text-xs" style={{ background: "#C23B2B1A", color: "#C23B2B" }}>
                         + Emprunt
                       </button>
-                      <button onClick={() => submitLoan("remboursement")} className="flex-1 py-1.5 rounded-md text-xs" style={{ background: "#16A34A1A", color: "#16A34A" }}>
+                      <button onClick={() => submitLoan("remboursement")} className="flex-1 py-1.5 rounded-md text-xs" style={{ background: "#15803D1A", color: "#15803D" }}>
                         Remboursement
                       </button>
                     </div>
@@ -5289,7 +5289,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
               disabled={!newName.trim()}
               onClick={() => { onAddSeller(newName.trim(), parseFloat(newCommission) || 0); setNewName(""); setNewCommission(""); }}
               className="px-3 py-2 rounded-md text-sm flex items-center gap-1 disabled:opacity-40"
-              style={{ background: "#C2610A", color: "#E6F0FA" }}
+              style={{ background: "#A84F08", color: "#E6F0FA" }}
             >
               <UserPlus size={14} /> Créer
             </button>
@@ -5302,14 +5302,14 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "team" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Espace caisse</div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Espace caisse</div>
           <div className="space-y-2 mb-3">
             {cashiers.length === 0 && <p className="text-xs" style={{ color: "#5B6B7C" }}>Aucun caissier pour l'instant.</p>}
             {cashiers.map((c) => (
               <div key={c.id} className="rounded-lg p-3" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}>
                 <div className="flex items-center justify-between">
                   <span className="text-sm flex items-center gap-2 flex-1 min-w-0">
-                    <Receipt size={14} style={{ color: "#16A34A" }} className="shrink-0" />
+                    <Receipt size={14} style={{ color: "#15803D" }} className="shrink-0" />
                     <input
                       value={c.name}
                       onChange={(e) => onRenameCashier(c.id, e.target.value)}
@@ -5317,7 +5317,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                       style={{ color: "#16212E" }}
                     />
                   </span>
-                  <button onClick={() => onRemoveCashier(c.id)} className="text-xs" style={{ color: "#DC4C3C" }}><Trash2 size={14} /></button>
+                  <button onClick={() => onRemoveCashier(c.id)} className="text-xs" style={{ color: "#C23B2B" }}><Trash2 size={14} /></button>
                 </div>
                 <label className="flex items-center gap-2 mt-2 cursor-pointer select-none">
                   <input type="checkbox" checked={!!c.stockKeeper} onChange={(e) => onUpdatePerson("cashier", c.id, { stockKeeper: e.target.checked })} className="w-4 h-4" />
@@ -5335,13 +5335,13 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                   <span className="text-[11px]" style={{ color: "#5B6B7C" }}>FCFA/h</span>
                 </div>
                 <div className="flex items-center justify-between mt-2 pt-2" style={{ borderTop: "1px solid #D5E2F0" }}>
-                  <span className="text-[11px]" style={{ color: (c.loanBalance || 0) > 0 ? "#DC4C3C" : "#5B6B7C" }}>
+                  <span className="text-[11px]" style={{ color: (c.loanBalance || 0) > 0 ? "#C23B2B" : "#5B6B7C" }}>
                     {(c.loanBalance || 0) > 0 ? `Doit ${fmt(c.loanBalance)} FCFA` : "Aucun emprunt"}
                   </span>
                   <button
                     onClick={() => toggleLoanEditor("cashier", c.id)}
                     className="text-[11px] px-2 py-1 rounded flex items-center gap-1"
-                    style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#C2610A" }}
+                    style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#A84F08" }}
                   >
                     <Banknote size={12} /> Emprunt
                   </button>
@@ -5364,10 +5364,10 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                       style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}
                     />
                     <div className="flex gap-2">
-                      <button onClick={() => submitLoan("emprunt")} className="flex-1 py-1.5 rounded-md text-xs" style={{ background: "#DC4C3C1A", color: "#DC4C3C" }}>
+                      <button onClick={() => submitLoan("emprunt")} className="flex-1 py-1.5 rounded-md text-xs" style={{ background: "#C23B2B1A", color: "#C23B2B" }}>
                         + Emprunt
                       </button>
-                      <button onClick={() => submitLoan("remboursement")} className="flex-1 py-1.5 rounded-md text-xs" style={{ background: "#16A34A1A", color: "#16A34A" }}>
+                      <button onClick={() => submitLoan("remboursement")} className="flex-1 py-1.5 rounded-md text-xs" style={{ background: "#15803D1A", color: "#15803D" }}>
                         Remboursement
                       </button>
                     </div>
@@ -5382,7 +5382,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
               disabled={!newCashierName.trim()}
               onClick={() => { onAddCashier(newCashierName.trim()); setNewCashierName(""); }}
               className="px-3 py-2 rounded-md text-sm flex items-center gap-1 disabled:opacity-40"
-              style={{ background: "#C2610A", color: "#E6F0FA" }}
+              style={{ background: "#A84F08", color: "#E6F0FA" }}
             >
               <UserPlus size={14} /> Créer
             </button>
@@ -5395,8 +5395,8 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "business" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Achats & fournisseurs</div>
-          <button onClick={() => setShowPurchases(true)} className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#C2610A" }}>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Achats & fournisseurs</div>
+          <button onClick={() => setShowPurchases(true)} className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#A84F08" }}>
             <ShoppingBag size={15} /> Gérer les achats ({purchases.length})
           </button>
         </div>
@@ -5406,8 +5406,8 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "business" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Caisse</div>
-          <button onClick={() => setShowClosure(true)} className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#C2610A" }}>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Caisse</div>
+          <button onClick={() => setShowClosure(true)} className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#A84F08" }}>
             <ClipboardList size={15} /> Clôturer la caisse
           </button>
         </div>
@@ -5417,8 +5417,8 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "business" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Devis</div>
-          <button onClick={() => setShowDevis(true)} className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#C2610A" }}>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Devis</div>
+          <button onClick={() => setShowDevis(true)} className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#A84F08" }}>
             <Receipt size={15} /> Créer un devis
           </button>
         </div>
@@ -5428,7 +5428,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "alerts" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Alertes WhatsApp</div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Alertes WhatsApp</div>
           <div className="flex flex-col gap-2">
             <WaAlertButtons
               phones={alertPhones}
@@ -5440,7 +5440,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                   : `⚠️ Stock bas — ${shopName || "mon commerce"}\n\n${low.map((p) => `• ${p.name} : ${p.stock} ${p.unit} restant(s)`).join("\n")}`;
               })()}
               className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2"
-              style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#DC4C3C" }}
+              style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#C23B2B" }}
             />
             <WaAlertButtons
               phones={alertPhones}
@@ -5452,7 +5452,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                 return `📊 Rapport ${label} — ${shopName || "mon commerce"}\n\n${todaySales.length} vente(s)\nTotal : ${fmt(total)} FCFA`;
               })()}
               className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2"
-              style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16A34A" }}
+              style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#15803D" }}
             />
             {gerantEmail && (
               <>
@@ -5465,7 +5465,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                     window.open(`mailto:${gerantEmail}?subject=${encodeURIComponent(`Alerte stock bas — ${shopName || "MTE Registre"}`)}&body=${encodeURIComponent(text)}`, "_blank");
                   }}
                   className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2"
-                  style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#DC4C3C" }}
+                  style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#C23B2B" }}
                 >
                   <Send size={14} /> Envoyer l'alerte stock bas par email
                 </button>
@@ -5478,7 +5478,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
                     window.open(`mailto:${gerantEmail}?subject=${encodeURIComponent(`Rapport ${label} — ${shopName || "MTE Registre"}`)}&body=${encodeURIComponent(text)}`, "_blank");
                   }}
                   className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2"
-                  style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#16A34A" }}
+                  style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#15803D" }}
                 >
                   <Send size={14} /> Envoyer le rapport du jour par email
                 </button>
@@ -5493,7 +5493,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "security" && (<>
       {isAdmin && (
         <div>
-          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#16A34A" }}>Sauvegarde</div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Sauvegarde</div>
           <button
             onClick={() => {
               const backup = { shopName, businessType, exportedAt: new Date().toISOString(), products, sales, expenses, purchases, closures };
@@ -5506,7 +5506,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
               URL.revokeObjectURL(url);
             }}
             className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2"
-            style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#C2610A" }}
+            style={{ background: "#E6F0FA", border: "1px solid #D5E2F0", color: "#A84F08" }}
           >
             <RefreshCw size={15} /> Exporter toutes mes données
           </button>
@@ -5519,13 +5519,13 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {isAdmin && (
         <div>
           {!confirming ? (
-            <button onClick={() => setConfirming(true)} className="text-sm flex items-center gap-2" style={{ color: "#DC4C3C" }}>
+            <button onClick={() => setConfirming(true)} className="text-sm flex items-center gap-2" style={{ color: "#C23B2B" }}>
               <Trash2 size={14} /> Réinitialiser le stock et l'historique
             </button>
           ) : (
             <div className="flex items-center gap-2">
               <span className="text-sm" style={{ color: "#16212E" }}>Sûr ?</span>
-              <button onClick={() => { onReset(); setConfirming(false); }} className="text-sm px-3 py-1 rounded-md" style={{ background: "#DC4C3C", color: "#16212E" }}>Oui, effacer</button>
+              <button onClick={() => { onReset(); setConfirming(false); }} className="text-sm px-3 py-1 rounded-md" style={{ background: "#C23B2B", color: "#16212E" }}>Oui, effacer</button>
               <button onClick={() => setConfirming(false)} className="text-sm px-3 py-1 rounded-md" style={{ background: "#D5E2F0", color: "#16212E" }}>Annuler</button>
             </div>
           )}
@@ -5628,7 +5628,7 @@ function InstallBanner() {
     <>
       <div
         className="fixed top-0 left-0 right-0 z-[100] px-4 py-3 flex items-center gap-3"
-        style={{ background: "#C2610A", color: "#E6F0FA" }}
+        style={{ background: "#A84F08", color: "#E6F0FA" }}
       >
         <Package size={20} className="shrink-0" />
         <div className="flex-1 min-w-0">
@@ -5652,14 +5652,14 @@ function InstallBanner() {
       {showIOSHelp && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-6" style={{ background: "#00000099" }} onClick={() => setShowIOSHelp(false)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xs rounded-2xl p-6 space-y-3 text-center" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
-            <Package size={22} style={{ color: "#C2610A" }} className="mx-auto" />
+            <Package size={22} style={{ color: "#A84F08" }} className="mx-auto" />
             <h3 style={{ fontFamily: "'Carlito', sans-serif", color: "#16212E" }} className="text-lg">Installer sur iPhone</h3>
             <p className="text-sm text-left" style={{ color: "#16212E" }}>
               1. Appuie sur l'icône <strong>Partager</strong> en bas de Safari (le carré avec la flèche)<br /><br />
               2. Fais défiler et choisis <strong>"Sur l'écran d'accueil"</strong><br /><br />
               3. Appuie sur <strong>"Ajouter"</strong> en haut à droite
             </p>
-            <button onClick={() => setShowIOSHelp(false)} className="w-full py-2.5 rounded-lg text-sm font-medium" style={{ background: "#C2610A", color: "#E6F0FA" }}>
+            <button onClick={() => setShowIOSHelp(false)} className="w-full py-2.5 rounded-lg text-sm font-medium" style={{ background: "#A84F08", color: "#E6F0FA" }}>
               J'ai compris
             </button>
           </div>
@@ -5733,7 +5733,7 @@ function DailyReportModal({ sales, products, expenses, purchases, sellers, perio
           <button onClick={onClose} style={{ color: "#5B6B7C" }}><X size={20} /></button>
         </div>
         <div className="text-center py-3">
-          <div style={{ fontFamily: "'Carlito', sans-serif", color: "#C2610A" }} className="text-3xl">{fmt(margin)} FCFA</div>
+          <div style={{ fontFamily: "'Carlito', sans-serif", color: "#A84F08" }} className="text-3xl">{fmt(margin)} FCFA</div>
           <div className="text-xs mt-1" style={{ color: "#5B6B7C" }}>Marge nette estimée · {todaySales.length} vente{todaySales.length > 1 ? "s" : ""}, {fmt(total)} vendus</div>
           {(totalExpenses > 0 || totalPurchases > 0) && (
             <div className="text-[10px] mt-1" style={{ color: "#5B6B7C" }}>{fmt(totalExpenses)} dépenses, {fmt(totalPurchases)} achats déduits</div>
@@ -5741,11 +5741,11 @@ function DailyReportModal({ sales, products, expenses, purchases, sellers, perio
         </div>
 
         <div>
-          <p className="text-xs uppercase tracking-wide mb-1.5" style={{ color: "#16A34A" }}>Ventes des 7 derniers jours</p>
+          <p className="text-xs uppercase tracking-wide mb-1.5" style={{ color: "#15803D" }}>Ventes des 7 derniers jours</p>
           <div className="flex items-end gap-1.5 h-16">
             {last7.map((d, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                <div className="w-full rounded-t-sm" style={{ height: `${Math.max(4, (d.total / maxDay) * 48)}px`, background: "#C2610A" }} />
+                <div className="w-full rounded-t-sm" style={{ height: `${Math.max(4, (d.total / maxDay) * 48)}px`, background: "#A84F08" }} />
                 <span className="text-[9px]" style={{ color: "#5B6B7C" }}>{d.label}</span>
               </div>
             ))}
@@ -5754,7 +5754,7 @@ function DailyReportModal({ sales, products, expenses, purchases, sellers, perio
 
         {top.length > 0 && (
           <div>
-            <p className="text-xs uppercase tracking-wide mb-1.5" style={{ color: "#16A34A" }}>Top produits</p>
+            <p className="text-xs uppercase tracking-wide mb-1.5" style={{ color: "#15803D" }}>Top produits</p>
             <div className="space-y-1">
               {top.map(([name, qty]) => (
                 <div key={name} className="flex items-center justify-between text-sm" style={{ color: "#16212E" }}>
@@ -5774,7 +5774,7 @@ function DailyReportModal({ sales, products, expenses, purchases, sellers, perio
         )}
 
         {lowStock.length > 0 && (
-          <div className="p-2.5 rounded-lg text-xs flex items-start gap-2" style={{ background: "#DC4C3C1A", color: "#DC4C3C" }}>
+          <div className="p-2.5 rounded-lg text-xs flex items-start gap-2" style={{ background: "#C23B2B1A", color: "#C23B2B" }}>
             <AlertTriangle size={14} className="mt-0.5 shrink-0" />
             <span>{lowStock.length} article{lowStock.length > 1 ? "s" : ""} en stock bas : {lowStock.map((p) => p.name).join(", ")}</span>
           </div>
@@ -5810,12 +5810,12 @@ function DailyReportModal({ sales, products, expenses, purchases, sellers, perio
               window.open(`mailto:${gerantEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines)}`, "_blank");
             }}
             className="w-full py-2.5 rounded-lg text-sm flex items-center justify-center gap-2"
-            style={{ background: "#C2610A1A", color: "#C2610A", border: "1px solid #C2610A55" }}
+            style={{ background: "#A84F081A", color: "#A84F08", border: "1px solid #A84F0855" }}
           >
             <Send size={14} /> Envoyer ce rapport par email
           </button>
         )}
-        <button onClick={onClose} className="w-full py-2.5 rounded-lg text-sm" style={{ background: "#C2610A", color: "#E6F0FA" }}>
+        <button onClick={onClose} className="w-full py-2.5 rounded-lg text-sm" style={{ background: "#A84F08", color: "#E6F0FA" }}>
           Fermer
         </button>
       </div>
@@ -6824,7 +6824,7 @@ function AppInner() {
   if (!shopIdLoaded) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: "transparent" }}>
-        <div style={{ color: "#16A34A", fontFamily: "'Carlito', sans-serif" }} className="text-sm animate-pulse">Ouverture du registre…</div>
+        <div style={{ color: "#15803D", fontFamily: "'Carlito', sans-serif" }} className="text-sm animate-pulse">Ouverture du registre…</div>
       </div>
     );
   }
@@ -6832,7 +6832,7 @@ function AppInner() {
   if (!shopId) {
     return (
       <>
-        {signupMsg && <div className="fixed top-0 inset-x-0 z-50 p-3 text-center text-sm" style={{ background: "#C2610A", color: "#16212E" }}>{signupMsg}</div>}
+        {signupMsg && <div className="fixed top-0 inset-x-0 z-50 p-3 text-center text-sm" style={{ background: "#A84F08", color: "#16212E" }}>{signupMsg}</div>}
         <ShopScreen onCreate={createShop} onJoin={joinShop} onDevOpen={joinShop} onDemo={startDemo} knownShops={knownShops} onForget={forgetShop} />
       </>
     );
@@ -6841,7 +6841,7 @@ function AppInner() {
   if (!ready) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: "transparent" }}>
-        <div style={{ color: "#16A34A", fontFamily: "'Carlito', sans-serif" }} className="text-sm animate-pulse">Ouverture du registre…</div>
+        <div style={{ color: "#15803D", fontFamily: "'Carlito', sans-serif" }} className="text-sm animate-pulse">Ouverture du registre…</div>
       </div>
     );
   }
@@ -6910,7 +6910,7 @@ function AppInner() {
               onClick={startPayment}
               disabled={payBusy}
               className="block w-full py-3 rounded-lg text-sm font-medium disabled:opacity-50"
-              style={{ background: "#C2610A", color: "#FFFFFF" }}
+              style={{ background: "#A84F08", color: "#FFFFFF" }}
             >
               {payBusy ? "Ouverture du paiement…" : `Payer ${fmt(payInfo.price)} FCFA (${payInfo.months} mois) en ligne`}
             </button>
@@ -6920,16 +6920,16 @@ function AppInner() {
               onClick={startLifetime}
               disabled={payBusy}
               className="block w-full py-3 rounded-lg text-sm font-medium disabled:opacity-50"
-              style={{ background: "#FFFFFF", color: "#C2610A", border: "1px solid #C2610A" }}
+              style={{ background: "#FFFFFF", color: "#A84F08", border: "1px solid #A84F08" }}
             >
               {payBusy ? "Ouverture du paiement…" : `Licence à vie : ${fmt(payInfo.lifetime.price)} FCFA une fois (${payInfo.lifetime.left} restante${payInfo.lifetime.left > 1 ? "s" : ""})`}
             </button>
           )}
-          {payMsg && <p className="text-xs" style={{ color: payMsg.startsWith("✓") ? "#16A34A" : "#DC4C3C" }}>{payMsg}</p>}
+          {payMsg && <p className="text-xs" style={{ color: payMsg.startsWith("✓") ? "#15803D" : "#C23B2B" }}>{payMsg}</p>}
           <button
             onClick={() => setSubTick((n) => n + 1)}
             className="block w-full py-3 rounded-lg text-sm font-medium"
-            style={{ background: "#E6F0FA", color: "#16212E", border: "1px solid #C2610A" }}
+            style={{ background: "#E6F0FA", color: "#16212E", border: "1px solid #A84F08" }}
           >
             J'ai renouvelé : vérifier à nouveau
           </button>
@@ -6992,8 +6992,8 @@ function AppInner() {
       {biometricOffer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: "#16212Ecc" }}>
           <div className="w-full max-w-sm rounded-lg p-5 space-y-3 text-center" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
-            <div className="mx-auto flex items-center justify-center rounded-full" style={{ width: 48, height: 48, background: "#C2610A1A" }}>
-              <ScanLine size={22} style={{ color: "#C2610A" }} />
+            <div className="mx-auto flex items-center justify-center rounded-full" style={{ width: 48, height: 48, background: "#A84F081A" }}>
+              <ScanLine size={22} style={{ color: "#A84F08" }} />
             </div>
             <h3 style={{ fontFamily: "'Carlito', sans-serif", color: "#16212E" }} className="text-base">Activer l'empreinte sur cet appareil ?</h3>
             <p className="text-xs" style={{ color: "#5B6B7C" }}>
@@ -7014,7 +7014,7 @@ function AppInner() {
                   if (!ok) alert("L'activation a échoué ou a été annulée. Le code à 4 chiffres reste disponible.");
                 }}
                 className="flex-1 py-2.5 rounded-md text-sm font-medium"
-                style={{ background: "#C2610A", color: "#FFFFFF" }}
+                style={{ background: "#A84F08", color: "#FFFFFF" }}
               >
                 Activer
               </button>
@@ -7034,19 +7034,19 @@ function AppInner() {
             <div>
               <h1 style={{ fontFamily: "'Carlito', sans-serif", color: "#16212E" }} className="text-xl leading-tight">MTE Registre</h1>
               <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                <p className="text-xs" style={{ color: "#16A34A" }}>{BUSINESS_TYPES[businessType].icon} {currentUser.name}</p>
+                <p className="text-xs" style={{ color: "#15803D" }}>{BUSINESS_TYPES[businessType].icon} {currentUser.name}</p>
                 {isOpenNow !== null && (
                   <span className="text-[10px] px-2 py-1 rounded-full" style={{
-                    background: isOpenNow ? "#16A34A1A" : "#DC4C3C1A",
-                    color: isOpenNow ? "#16A34A" : "#DC4C3C",
-                    border: `1px solid ${isOpenNow ? "#16A34A55" : "#DC4C3C55"}`,
+                    background: isOpenNow ? "#15803D1A" : "#C23B2B1A",
+                    color: isOpenNow ? "#15803D" : "#C23B2B",
+                    border: `1px solid ${isOpenNow ? "#15803D55" : "#C23B2B55"}`,
                   }}>
                     {isOpenNow ? `Ouvert · ferme à ${hours.close}` : `Fermé · ouvre à ${hours.open}`}
                   </span>
                 )}
                 <SyncBadge online={online} pendingCount={pendingRef.current.size} />
                 {shopId && shopId.startsWith(DEMO_PREFIX) && (
-                  <span className="text-[10px] px-2 py-1 rounded-full flex items-center gap-1" style={{ background: "#C2610A1A", color: "#C2610A", border: "1px solid #C2610A55" }}>
+                  <span className="text-[10px] px-2 py-1 rounded-full flex items-center gap-1" style={{ background: "#A84F081A", color: "#A84F08", border: "1px solid #A84F0855" }}>
                     <Sparkles size={11} /> DÉMO{demoLeft != null ? (demoLeft >= 48 * 3600000 ? ` · ${Math.floor(demoLeft / 86400000)} j` : ` · ${Math.floor(demoLeft / 3600000)}h${String(Math.floor((demoLeft % 3600000) / 60000)).padStart(2, "0")}`) : ""}
                   </span>
                 )}
@@ -7054,7 +7054,7 @@ function AppInner() {
                   <button
                     onClick={() => setTab("stock")}
                     className="text-[10px] px-2 py-1 rounded-full flex items-center gap-1"
-                    style={{ background: "#DC4C3C1A", color: "#DC4C3C", border: "1px solid #DC4C3C55" }}
+                    style={{ background: "#C23B2B1A", color: "#C23B2B", border: "1px solid #C23B2B55" }}
                   >
                     <AlertTriangle size={11} /> {lowStockCount} en stock bas
                   </button>
@@ -7071,8 +7071,8 @@ function AppInner() {
                 onClick={() => setTab(id)}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm whitespace-nowrap"
                 style={{
-                  background: tab === id ? "#C2610A1A" : "transparent",
-                  color: tab === id ? "#C2610A" : "#5B6B7C",
+                  background: tab === id ? "#A84F081A" : "transparent",
+                  color: tab === id ? "#A84F08" : "#5B6B7C",
                   fontWeight: tab === id ? 600 : 400,
                 }}
               >
@@ -7087,13 +7087,13 @@ function AppInner() {
               <p className="text-sm" style={{ color: "#16212E", fontFamily: "'Carlito', sans-serif" }}>{currentUser.name}</p>
               <p className="text-[11px]" style={{ color: "#5B6B7C" }}>{isAdmin ? "Gérant" : isStockKeeper ? "Magasinier" : currentUser.role === "caissier" ? "Caissier" : "Vendeur"}</p>
             </div>
-            <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold" style={{ background: "#C2610A", color: "#FFFFFF" }}>
+            <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold" style={{ background: "#A84F08", color: "#FFFFFF" }}>
               {currentUser.name?.[0]?.toUpperCase() || "?"}
             </div>
           </div>
 
           {tab === "stock" && canStock && (
-            <button onClick={() => setModalProduct({})} className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 md:hidden" style={{ background: "#C2610A", color: "#E6F0FA" }}>
+            <button onClick={() => setModalProduct({})} className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 md:hidden" style={{ background: "#A84F08", color: "#E6F0FA" }}>
               <Plus size={20} />
             </button>
           )}
@@ -7220,8 +7220,8 @@ function AppInner() {
         <div className="max-w-lg mx-auto grid" style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
           {TABS.map(({ id, label, icon: Icon }) => (
             <button key={id} onClick={() => setTab(id)} className="flex flex-col items-center gap-1 py-2.5">
-              <Icon size={17} style={{ color: tab === id ? "#C2610A" : "#16A34A" }} />
-              <span className="text-[9px]" style={{ color: tab === id ? "#C2610A" : "#16A34A" }}>{label}</span>
+              <Icon size={17} style={{ color: tab === id ? "#A84F08" : "#15803D" }} />
+              <span className="text-[9px]" style={{ color: tab === id ? "#A84F08" : "#15803D" }}>{label}</span>
             </button>
           ))}
         </div>
