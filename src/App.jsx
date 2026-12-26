@@ -4466,7 +4466,7 @@ function LegalModal({ doc, onClose }) {
 }
 
 /* ---------- Menu des paramètres (style liste à icônes) ---------- */
-const SETTINGS_TITLES = { shop: "Informations du commerce", compte: "Mon compte MTE Money", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos", fees: "Calculer les frais", limits: "Frais des opérateurs", help: "Aide et commentaires" };
+const SETTINGS_TITLES = { shop: "Informations du commerce", compte: "Mon compte MTE Money", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos", fees: "Calculer les frais", limits: "Frais des opérateurs", bordereau: "Bordereau d'encaissement", help: "Aide et commentaires" };
 // Thème des paramètres (inspiré des applis Mobile Money : en-tête dégradé bleu→orange, fond bleu clair, cartes blanches arrondies)
 const THEME = { bg: "#E6F0FA", blue: "#0B5FA8", blueDark: "#08467D", orange: "#F28C28", card: "#FFFFFF", text: "#16212E", muted: "#5B6B7C", line: "#E3EAF2" };
 function shareApp() {
@@ -4597,6 +4597,61 @@ function FeeGrids() {
     </div>
   );
 }
+function BordereauPage({ sales, shopName, currentUser }) {
+  const iso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const [day, setDay] = useState(iso(Date.now()));
+  const list = (sales || []).filter((x) => iso(x.date) === day).sort((a, b) => a.date - b.date);
+  const received = list.filter((x) => x.paymentMethod !== "credit");
+  const credit = list.filter((x) => x.paymentMethod === "credit");
+  const sum = (arr) => arr.reduce((t, x) => t + (Number(x.total) || 0), 0);
+  const byMethod = {};
+  received.forEach((x) => { const k = x.paymentMethod || "especes"; byMethod[k] = (byMethod[k] || 0) + (Number(x.total) || 0); });
+  const bySeller = {};
+  received.forEach((x) => { const k = x.sellerName || "?"; bySeller[k] = (bySeller[k] || 0) + (Number(x.total) || 0); });
+  const dayLabel = new Date(`${day}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const hm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const Line = ({ a, b, bold }) => <div className="flex justify-between py-1.5 text-sm" style={{ color: THEME.text, fontWeight: bold ? 700 : 400 }}><span>{a}</span><span>{b}</span></div>;
+  return (
+    <div className="space-y-3">
+      <style>{`@media print { body * { visibility: hidden !important; } .mte-bordereau, .mte-bordereau * { visibility: visible !important; } .mte-bordereau { position: absolute; left: 0; top: 0; width: 100%; border: none !important; } .mte-noprint { display: none !important; } }`}</style>
+      <div className="mte-noprint rounded-2xl p-4 space-y-3" style={{ background: THEME.card, border: `1px solid ${THEME.line}` }}>
+        <label className="block text-sm" style={{ color: THEME.muted }}>Jour du bordereau
+          <input type="date" value={day} max={iso(Date.now())} onChange={(e) => e.target.value && setDay(e.target.value)} className="w-full mt-1 px-3 min-h-[48px] rounded-xl outline-none text-base" style={{ background: "#F4F8FC", border: `1px solid ${THEME.line}`, color: THEME.text }} />
+        </label>
+        <button type="button" onClick={() => window.print()} disabled={list.length === 0} className="w-full min-h-[48px] rounded-xl text-sm font-medium disabled:opacity-40" style={{ background: THEME.blue, color: "#fff" }}>Imprimer ou enregistrer en PDF</button>
+      </div>
+      <div className="mte-bordereau rounded-2xl p-4" style={{ background: THEME.card, border: `1px solid ${THEME.line}` }}>
+        <div className="text-center pb-2" style={{ borderBottom: `1px dashed ${THEME.line}` }}>
+          <div className="text-lg" style={{ fontFamily: "'Carlito', sans-serif", color: THEME.text }}>{shopName || "Mon commerce"}</div>
+          <div className="text-xs uppercase tracking-wide" style={{ color: THEME.muted }}>Bordereau d'encaissement</div>
+          <div className="text-sm mt-1" style={{ color: THEME.text }}>{dayLabel}</div>
+        </div>
+        {list.length === 0 ? <p className="text-sm py-6 text-center" style={{ color: THEME.muted }}>Aucune vente ce jour-là.</p> : (<>
+          <div className="py-2" style={{ borderBottom: `1px dashed ${THEME.line}` }}>
+            <Line a={`Ventes encaissées (${received.length})`} b={`${fmt(sum(received))} FCFA`} bold />
+            {Object.entries(byMethod).map(([k, v]) => <Line key={k} a={`· ${paymentLabel(k)}`} b={`${fmt(v)} FCFA`} />)}
+            {credit.length > 0 && <Line a={`Ventes à crédit (${credit.length}), non encaissées`} b={`${fmt(sum(credit))} FCFA`} />}
+          </div>
+          <div className="py-2" style={{ borderBottom: `1px dashed ${THEME.line}` }}>
+            <div className="text-xs uppercase tracking-wide" style={{ color: THEME.muted }}>Par vendeur (encaissé)</div>
+            {Object.entries(bySeller).map(([k, v]) => <Line key={k} a={k} b={`${fmt(v)} FCFA`} />)}
+          </div>
+          <div className="py-2">
+            <div className="text-xs uppercase tracking-wide" style={{ color: THEME.muted }}>Détail des ventes</div>
+            {list.map((x) => (
+              <div key={x.id} className="flex justify-between py-1 text-xs" style={{ color: THEME.text }}>
+                <span>{hm(x.date)} · {x.sellerName || "?"} · {paymentLabel(x.paymentMethod)}</span><span>{fmt(x.total)}</span>
+              </div>
+            ))}
+          </div>
+        </>)}
+        <div className="text-[11px] pt-2 mt-1" style={{ borderTop: `1px dashed ${THEME.line}`, color: THEME.muted }}>
+          Établi le {new Date().toLocaleString("fr-FR")} par {currentUser?.name || "?"}. Signature : ______________________
+        </div>
+      </div>
+    </div>
+  );
+}
 function HelpPage() {
   const faqs = [
     ["Comment ajouter un produit ?", "Onglet Stock, bouton « + ». Renseigne le nom, le prix et la quantité."],
@@ -4673,6 +4728,7 @@ function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onL
       <Card>
         <Row icon={Smartphone} label={SETTINGS_TITLES.fees} onClick={() => onOpen("fees")} />
         <Row icon={Receipt} label={SETTINGS_TITLES.limits} onClick={() => onOpen("limits")} />
+        <Row icon={CalendarClock} label={SETTINGS_TITLES.bordereau} onClick={() => onOpen("bordereau")} />
       </Card>
       <Card>
         <Row icon={HelpCircle} label={SETTINGS_TITLES.help} onClick={() => onOpen("help")} />
@@ -4836,6 +4892,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
 
       {page === "fees" && <FeeCalculator />}
       {page === "limits" && <FeeGrids />}
+      {page === "bordereau" && <BordereauPage sales={sales} shopName={shopName} currentUser={currentUser} />}
       {page === "help" && <HelpPage />}
       {page === "compte" && <MteMoneyAccount shopId={shopId} shopName={shopName} subEnd={subEnd} lifetime={subLifetime} momoEnabled={momoEnabled} momoTx={momoTx} momoFloats={momoFloats} />}
       {page === "business" && isAdmin && (
