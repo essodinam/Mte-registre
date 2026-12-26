@@ -108,6 +108,9 @@ async function setGerantPassword(shopId, next, current) {
   setRole(shopId, { token: d.token, role: "gerant", name: "Gérant" });
   return d;
 }
+async function deleteShop(shopId, password, confirm) {
+  return authed(shopId, { action: "deleteShop", password, confirm });
+}
 async function addPerson(shopId, kind, name, pin, commission) {
   return authed(shopId, { action: "addPerson", kind, name, pin, commission });
 }
@@ -209,6 +212,7 @@ export const storage = {
   login,
   resume,
   setGerantPassword,
+  deleteShop,
   addPerson,
   dropRole,
 };

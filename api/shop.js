@@ -6,6 +6,7 @@
 //   login    { token, who, id, pin }    : vérifie le mot de passe gérant ou le code d'un vendeur / caissier (5 essais, puis blocage 15 min)
 //   resume   { token }                  : échange un jeton « se souvenir » (empreinte) contre une session
 //   setGerantPassword { token, current, next } : crée ou change le mot de passe du gérant
+//   deleteShop { token, password, confirm } : le gérant supprime définitivement son commerce (mot de passe + SUPPRIMER)
 //   addPerson { token, kind, name, commission, pin } : le gérant ajoute un vendeur ou un caissier
 //   photoSign { token, kind, productId } : adresse d'envoi signée pour une photo (dossier du commerce uniquement)
 //   photoDelete { token, url }           : supprime une photo du commerce
@@ -13,7 +14,7 @@
 // Le code de parrainage est distinct du code du commerce : le partager ne donne aucun accès.
 // La récompense de parrainage est créditée côté serveur (voir activateSignup dans _saspay.js) seulement après un paiement confirmé.
 import crypto from "node:crypto";
-import { cfg, db, validCode, REGISTRY_KEY } from "./_saspay.js";
+import { cfg, db, validCode, REGISTRY_KEY, telegram } from "./_saspay.js";
 
 export const REF_REWARD_MONTHS = 1; // mois offerts au parrain pour chaque filleul qui paie
 export const REF_CAP_MONTHS = 12; // plafond de mois offerts par commerce
@@ -242,6 +243,33 @@ export default async function handler(req, res) {
       const h = hashPin(next, `${sid}:gerant`);
       await writeKey2(`adminPin:${sid}`, h);
       return res.status(200).json({ ok: true, token: mint(c, sid, "gerant", { name: "Gérant", v: tag(h) }) });
+    }
+
+    if (action === "deleteShop") {
+      // Suppression définitive du commerce par son gérant : mot de passe + mot de confirmation exigés.
+      if (p.role !== "gerant") return res.status(403).json({ error: "Réservé au gérant." });
+      if (sid === "TEST-MTE-DEV" || !validCode(sid)) return res.status(403).json({ error: "Ce commerce ne peut pas être supprimé ici." });
+      if (String(body.confirm ?? "").trim().toUpperCase() !== "SUPPRIMER") return res.status(400).json({ error: "Écris SUPPRIMER pour confirmer." });
+      const stored = await readKey(`adminPin:${sid}`);
+      if (stored) {
+        const wait = await checkLock("gerant", null);
+        if (wait) return res.status(429).json({ error: `Trop d'essais. Réessaie dans ${wait} minute${wait > 1 ? "s" : ""}.` });
+        if (!pinOk(String(body.password ?? ""), stored, `${sid}:gerant`)) { const locked = await addFail("gerant", null); return res.status(401).json({ error: locked ? "Trop d'essais. Réessaie dans 15 minutes." : "Mot de passe incorrect." }); }
+        await clearFails("gerant", null);
+      }
+      const reg = await readKey(REGISTRY_KEY);
+      const entry = Array.isArray(reg) ? reg.find((x) => x && x.code === sid) : null;
+      await must(await rest(`kv_store?key=like.${encodeURIComponent("*:" + sid)}`, { method: "DELETE" }));
+      try {
+        const l = await fetch(`${c.URL_}/storage/v1/object/list/${BUCKET}`, { method: "POST", headers: { ...SH, "Content-Type": "application/json" }, body: JSON.stringify({ prefix: sid, limit: 1000 }) });
+        const files = l.ok ? await l.json() : [];
+        if (files.length) await fetch(`${c.URL_}/storage/v1/object/${BUCKET}`, { method: "DELETE", headers: { ...SH, "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: files.map((f) => `${sid}/${f.name}`) }) });
+      } catch (e) { /* le nettoyage des photos n'est pas bloquant */ }
+      try { await rest(`user_profiles?shop_id=eq.${encodeURIComponent(sid)}`, { method: "DELETE" }); } catch (e) { /* non bloquant */ }
+      const reg2 = await readKey(REGISTRY_KEY);
+      if (Array.isArray(reg2)) await writeKey2(REGISTRY_KEY, reg2.filter((x) => !(x && x.code === sid)));
+      try { await telegram(`🗑️ MTE Registre — commerce supprimé par son gérant : ${sid}${entry?.lifetime ? " (licence à vie)" : ""}`); } catch (e) { /* non bloquant */ }
+      return res.status(200).json({ ok: true });
     }
 
     if (action === "addPerson") {

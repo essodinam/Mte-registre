@@ -4466,7 +4466,7 @@ function LegalModal({ doc, onClose }) {
 }
 
 /* ---------- Menu des paramètres (style liste à icônes) ---------- */
-const SETTINGS_TITLES = { shop: "Informations du commerce", compte: "Mon compte MTE Money", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos", fees: "Calculer les frais", limits: "Frais des opérateurs", bordereau: "Bordereau d'encaissement", help: "Aide et commentaires" };
+const SETTINGS_TITLES = { shop: "Informations du commerce", compte: "Mon compte MTE Money", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos", fees: "Calculer les frais", limits: "Frais des opérateurs", bordereau: "Bordereau d'encaissement", help: "Aide et commentaires", privacyData: "Confidentialité et données" };
 // Thème des paramètres (inspiré des applis Mobile Money : en-tête dégradé bleu→orange, fond bleu clair, cartes blanches arrondies)
 const THEME = { bg: "#E6F0FA", blue: "#0B5FA8", blueDark: "#08467D", orange: "#F28C28", card: "#FFFFFF", text: "#16212E", muted: "#5B6B7C", line: "#E3EAF2" };
 function shareApp() {
@@ -4676,6 +4676,52 @@ function HelpPage() {
     </div>
   );
 }
+function PrivacyDataPage({ shopId, isAdmin, onLegal, onDeleted }) {
+  const [pw, setPw] = useState("");
+  const [word, setWord] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [open, setOpen] = useState(false);
+  const canDelete = isAdmin && shopId && !shopId.startsWith(DEMO_PREFIX);
+  const doDelete = async () => {
+    setBusy(true); setMsg("");
+    try {
+      await storage.deleteShop(shopId, pw, word.trim());
+      try { Object.keys(localStorage).filter((k) => k.includes(shopId)).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+      await onDeleted();
+    } catch (e) {
+      setMsg(String((e && e.message) || "Suppression impossible. Vérifie le mot de passe et réessaie."));
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl p-4 space-y-2 text-sm" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}>
+        <div className="font-semibold">Tes données</div>
+        <p style={{ color: "#5B6B7C" }}>Les ventes, le stock, les clients, les photos et les réglages de ton commerce sont enregistrés pour te permettre de travailler et de te retrouver sur n'importe quel téléphone. Ils ne sont ni vendus ni partagés.</p>
+        <button type="button" onClick={() => onLegal("privacy")} className="underline" style={{ color: "#0B5FA8" }}>Lire la politique de confidentialité</button>
+      </div>
+      {canDelete && (
+        <div className="rounded-xl p-4 space-y-3 text-sm" style={{ background: "#FFFFFF", border: "1px solid #C23B2B", color: "#16212E" }}>
+          <div className="font-semibold" style={{ color: "#C23B2B" }}>Supprimer mon commerce</div>
+          <p style={{ color: "#5B6B7C" }}>Cette action efface définitivement toutes les données du commerce (ventes, stock, clients, photos, équipe). Elle ne peut pas être annulée. Une licence à vie ou un abonnement en cours est perdu et ne sera pas remboursé. Pense à faire une sauvegarde avant.</p>
+          {!open ? (
+            <button type="button" onClick={() => setOpen(true)} className="w-full py-3 rounded-lg font-medium" style={{ border: "1px solid #C23B2B", color: "#C23B2B", background: "#FFFFFF" }}>Je veux supprimer mon commerce</button>
+          ) : (
+            <div className="space-y-2">
+              <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Mot de passe du gérant" autoComplete="current-password" className="w-full px-3 py-3 rounded-lg" style={{ border: "1px solid #D5E2F0" }} />
+              <input type="text" value={word} onChange={(e) => setWord(e.target.value)} placeholder="Écris SUPPRIMER pour confirmer" className="w-full px-3 py-3 rounded-lg" style={{ border: "1px solid #D5E2F0" }} />
+              {msg && <div role="alert" style={{ color: "#C23B2B" }}>{msg}</div>}
+              <button type="button" disabled={busy || word.trim().toUpperCase() !== "SUPPRIMER"} onClick={doDelete} className="w-full py-3 rounded-lg font-medium" style={{ background: "#C23B2B", color: "#FFFFFF", opacity: busy || word.trim().toUpperCase() !== "SUPPRIMER" ? 0.5 : 1 }}>{busy ? "Suppression…" : "Supprimer définitivement"}</button>
+              <button type="button" onClick={() => { setOpen(false); setPw(""); setWord(""); setMsg(""); }} className="w-full py-2" style={{ color: "#5B6B7C" }}>Annuler</button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onLegal, onEndService, onLogout, onLeaveShop }) {
   const Row = ({ icon: Icon, label, onClick, danger, href }) => {
     const inner = (
@@ -4734,7 +4780,7 @@ function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onL
         <Row icon={HelpCircle} label={SETTINGS_TITLES.help} onClick={() => onOpen("help")} />
         <Row icon={Send} label="Partager l'application" onClick={shareApp} />
         <Row icon={Info} label={SETTINGS_TITLES.about} onClick={() => onOpen("about")} />
-        <Row icon={Lock} label="Confidentialité" onClick={() => onLegal("privacy")} />
+        <Row icon={Lock} label="Confidentialité et données" onClick={() => onOpen("privacyData")} />
         <Row icon={ClipboardList} label="Conditions générales" onClick={() => onLegal("terms")} />
       </Card>
       <Card>
@@ -4894,6 +4940,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "limits" && <FeeGrids />}
       {page === "bordereau" && <BordereauPage sales={sales} shopName={shopName} currentUser={currentUser} />}
       {page === "help" && <HelpPage />}
+      {page === "privacyData" && <PrivacyDataPage shopId={shopId} isAdmin={isAdmin} onLegal={setLegalDoc} onDeleted={onLeaveShop} />}
       {page === "compte" && <MteMoneyAccount shopId={shopId} shopName={shopName} subEnd={subEnd} lifetime={subLifetime} momoEnabled={momoEnabled} momoTx={momoTx} momoFloats={momoFloats} />}
       {page === "business" && isAdmin && (
         <div className="rounded-lg p-3 flex items-center justify-between gap-3" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
