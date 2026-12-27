@@ -111,6 +111,7 @@ async function setGerantPassword(shopId, next, current) {
 async function deleteShop(shopId, password, confirm) {
   return authed(shopId, { action: "deleteShop", password, confirm });
 }
+const premiumTrial = (shopId) => authed(shopId, { action: "premiumTrial" });
 const pushKey = (shopId) => authed(shopId, { action: "pushKey" });
 const pushSubscribe = (shopId, subscription) => authed(shopId, { action: "pushSubscribe", subscription });
 const pushUnsubscribe = (shopId, endpoint) => authed(shopId, { action: "pushUnsubscribe", endpoint });
@@ -217,6 +218,7 @@ export const storage = {
   resume,
   setGerantPassword,
   deleteShop,
+  premiumTrial,
   pushKey,
   pushSubscribe,
   pushUnsubscribe,

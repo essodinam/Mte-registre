@@ -1,10 +1,10 @@
 // MTE Registre — assistant IA du gérant (questions sur ses ventes et son stock).
 // Variables Vercel : ANTHROPIC_API_KEY (obligatoire pour activer), AI_MODEL (défaut claude-haiku-5-5),
-// AI_MONTHLY_LIMIT (questions par commerce et par mois, défaut 30).
+// AI_MONTHLY_LIMIT (questions par commerce Premium et par mois, défaut 100).
 // Sans ANTHROPIC_API_KEY, l'assistant reste désactivé (503) et rien n'est facturé.
 // Sécurité : commerce connu + abonnement en cours, quota mensuel par commerce, limite par IP,
 // le contexte envoyé par l'application ne concerne que le commerce de l'appelant.
-import { cfg, db, validCode, REGISTRY_KEY } from "./_saspay.js";
+import { cfg, db, validCode, REGISTRY_KEY, premiumActive } from "./_saspay.js";
 
 const hits = new Map();
 function tooMany(key, max) {
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée" });
   const body = typeof req.body === "string" ? (() => { try { return JSON.parse(req.body); } catch (e) { return {}; } })() : req.body || {};
   const KEY = process.env.ANTHROPIC_API_KEY;
-  const limit = Math.max(1, Number(process.env.AI_MONTHLY_LIMIT) || 30);
+  const premiumLimit = Math.max(1, Number(process.env.AI_MONTHLY_LIMIT) || 100); // l'assistant est réservé au Premium
   const month = new Date().toISOString().slice(0, 7);
   const shop = String(body.shopId || "");
   if (!validCode(shop)) return res.status(400).json({ error: "Commerce invalide." });
@@ -44,9 +44,12 @@ export default async function handler(req, res) {
     const entry = (Array.isArray(reg) ? reg : []).find((s) => s.code === shop);
     const used = Number(rows.find((r) => r.key === usageKey)?.value?.count) || 0;
 
-    if (body.action === "quota") return res.status(200).json({ enabled: !!KEY, used, limit });
+    const limit = premiumLimit;
+    const premium = premiumActive(entry);
+    if (body.action === "quota") return res.status(200).json({ enabled: !!KEY, used, limit, premium });
     if (!KEY) return res.status(503).json({ error: "L'assistant sera bientôt disponible." });
     if (!entry) return res.status(403).json({ error: "Commerce inconnu." });
+    if (!premium) return res.status(402).json({ error: "L'assistant fait partie du Premium.", premium: false });
     if (entry.subscriptionUntil && new Date(entry.subscriptionUntil) < new Date()) return res.status(402).json({ error: "Abonnement expiré : renouvelle-le pour utiliser l'assistant." });
 
     const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();

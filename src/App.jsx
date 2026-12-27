@@ -2,7 +2,7 @@
  * Wuri
  * Application de gestion de stock et de ventes.
  */
-import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef, createContext, useContext } from "react";
 import { Plus, Minus, Trash2, Package, ShoppingCart, History, Settings, AlertTriangle, X, Check, Lock, LogOut, ClipboardList, WifiOff, RefreshCw, UserPlus, User, Clock, PenTool, Camera, Receipt, Wrench, Wine, ShoppingBag, Hammer, Users, Phone, Banknote, Smartphone, CreditCard, Globe, Loader2, ScanLine, Star, CalendarClock, Repeat, Sparkles, Send, ArrowLeft, BarChart3, ChevronRight, Store, Bell, ShieldCheck, HelpCircle, Info } from "lucide-react";
 import { storage } from "./storage.js";
 
@@ -85,6 +85,9 @@ async function pinMatches(entered, stored, salt) {
 }
 
 const round3 = (n) => Math.round(n * 1000) / 1000;
+// Premium : état du commerce courant (fourni par AppInner) et limites du Standard.
+const PremiumContext = createContext({ active: false, until: null, trialUsed: false, openPremium: () => {}, refresh: () => {} });
+const STD_MAX_PEOPLE = 3, STD_MAX_DEPOTS = 2;
 const DEFAULT_DEPOTS = ["Magasin principal"];
 
 const waNumber = (phone) => {
@@ -1048,6 +1051,15 @@ function DevPanel({ onOpenShop, onClose }) {
     } catch (e) { setBusyMsg("Échec : " + e.message); }
   };
 
+  const grantPremium = async (s) => {
+    const active = s.premiumUntil && new Date(s.premiumUntil) > new Date();
+    const msg = active ? `Retirer le Premium du commerce ${s.code} ? (OK = retirer, Annuler = rien)` : `Donner 1 mois de Premium au commerce ${s.code} ?`;
+    if (!window.confirm(msg)) return;
+    const until = active ? null : new Date(Date.now() + 30 * 86400000).toISOString();
+    try { await adminCall("setPremium", codeRef.current, { target: s.code, until }); setShops((cur) => cur.map((x) => (x.code === s.code ? { ...x, premiumUntil: until } : x))); }
+    catch (e) { setBusyMsg("Échec : " + e.message); }
+  };
+
   const extendOneMonth = (s) => {
     const base = s.subscriptionUntil && new Date(s.subscriptionUntil) > new Date() ? new Date(s.subscriptionUntil) : new Date();
     base.setMonth(base.getMonth() + 1);
@@ -1201,6 +1213,9 @@ function DevPanel({ onOpenShop, onClose }) {
                     <button onClick={() => extendOneMonth(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#15803D1A", color: "#15803D" }}>
                       +1 mois
                     </button>
+                    <button onClick={() => grantPremium(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#0B5FA81A", color: "#0B5FA8" }}>
+                      {s.premiumUntil && new Date(s.premiumUntil) > new Date() ? "Retirer Premium" : "💎 Premium"}
+                    </button>
                     <button onClick={() => toggleLifetime(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#A84F081A", color: "#A84F08" }}>
                       {s.lifetime ? "Retirer à vie" : "À vie"}
                     </button>
@@ -1335,7 +1350,7 @@ function SignupForm({ onBack, businessType }) {
         )}
         <div>
           {!lifetime && lab("Durée de l'abonnement")}
-          {lifetime && <p className="text-xs" style={{ color: "#5B6B7C" }}>Paiement unique : toutes les fonctions Standard, sans abonnement mensuel. Les options Premium (à venir) restent payantes.</p>}
+          {lifetime && <p className="text-xs" style={{ color: "#5B6B7C" }}>Paiement unique : toutes les fonctions Standard, sans abonnement mensuel. Les options MTE Premium (assistant IA, plus de personnel et de dépôts) restent en option.</p>}
           <div className="grid grid-cols-4 gap-1.5" style={lifetime ? { display: "none" } : undefined}>
             {(plans?.options || [1, 3, 6, 12]).map((m) => (
               <button key={m} type="button" onClick={() => setF((x) => ({ ...x, months: m }))} className="py-2 min-h-[44px] rounded-lg text-sm" style={f.months === m ? { background: "#0B5FA8", color: "#E6F0FA" } : { background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}>{m} mois</button>
@@ -3482,6 +3497,7 @@ function HistoriqueTab({ sales }) {
 /* ---------- Tableau de bord (ventes & meilleurs articles) ---------- */
 /* ---------- Assistant IA du gérant ---------- */
 function AssistantCard({ shopId, shopName, sales, products }) {
+  const prem = useContext(PremiumContext);
   const [q, setQ] = useState("");
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
@@ -3538,6 +3554,15 @@ function AssistantCard({ shopId, shopName, sales, products }) {
       <div className="rounded-lg p-3 text-xs" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#5B6B7C" }}>
         <div className="flex items-center gap-2 text-sm" style={{ color: "#16212E", fontFamily: "'Carlito', sans-serif" }}><Sparkles size={15} style={{ color: "#A84F08" }} /> Assistant IA</div>
         <p className="mt-1">Bientôt disponible : pose des questions sur tes ventes et ton stock.</p>
+      </div>
+    );
+  }
+  if (quota && quota.premium === false) {
+    return (
+      <div className="rounded-lg p-3 space-y-2" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0" }}>
+        <div className="flex items-center gap-2 text-sm" style={{ color: "#16212E", fontFamily: "'Carlito', sans-serif" }}><Sparkles size={15} style={{ color: "#A84F08" }} /> Assistant IA <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: "#A84F081A", color: "#A84F08" }}>Premium</span></div>
+        <p className="text-xs" style={{ color: "#5B6B7C" }}>Pose des questions sur tes ventes et ton stock. Fait partie de MTE Premium (essai gratuit de 7 jours).</p>
+        <button type="button" onClick={prem.openPremium} className="w-full min-h-[44px] rounded-lg text-sm font-medium" style={{ background: "#0B5FA8", color: "#FFFFFF" }}>Découvrir le Premium</button>
       </div>
     );
   }
@@ -4603,7 +4628,7 @@ function LegalModal({ doc, onClose }) {
 }
 
 /* ---------- Menu des paramètres (style liste à icônes) ---------- */
-const SETTINGS_TITLES = { shop: "Informations du commerce", compte: "Mon compte MTE Money", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos", fees: "Calculer les frais", limits: "Frais des opérateurs", bordereau: "Bordereau d'encaissement", help: "Aide et commentaires", privacyData: "Confidentialité et données" };
+const SETTINGS_TITLES = { shop: "Informations du commerce", compte: "Mon compte MTE Money", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos", fees: "Calculer les frais", limits: "Frais des opérateurs", bordereau: "Bordereau d'encaissement", help: "Aide et commentaires", premium: "MTE Premium", privacyData: "Confidentialité et données" };
 // Thème des paramètres (inspiré des applis Mobile Money : en-tête dégradé bleu→orange, fond bleu clair, cartes blanches arrondies)
 const THEME = { bg: "#E6F0FA", blue: "#0B5FA8", blueDark: "#08467D", orange: "#F28C28", card: "#FFFFFF", text: "#16212E", muted: "#5B6B7C", line: "#E3EAF2" };
 function shareApp() {
@@ -4880,6 +4905,73 @@ function PrivacyDataPage({ shopId, isAdmin, onLegal, onDeleted }) {
   );
 }
 
+function PremiumPage({ shopId }) {
+  const P = useContext(PremiumContext);
+  const [plans, setPlans] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const real = !!shopId && shopId !== TEST_SHOP_CODE && !String(shopId).startsWith(DEMO_PREFIX);
+  useEffect(() => {
+    fetch("/api/saspay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "info" }) }).then((r) => r.json()).then((j) => setPlans(j)).catch(() => {});
+  }, []);
+  const end = P.until ? new Date(P.until) : null;
+  const daysLeft = end ? Math.ceil((end.getTime() - Date.now()) / 86400000) : 0;
+  const trial = async () => {
+    setBusy(true); setMsg("");
+    try { await storage.premiumTrial(shopId); setMsg("✓ Essai Premium activé pour 7 jours."); P.refresh(); }
+    catch (e) { setMsg(String((e && e.message) || "Impossible pour le moment.")); }
+    setBusy(false);
+  };
+  const buy = async (months) => {
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch("/api/saspay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "create", shopId, premium: months }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Paiement impossible pour le moment.");
+      try { localStorage.setItem("wuri-payref", j.ref); } catch (e) {}
+      window.location.href = j.url;
+    } catch (e) { setMsg(String((e && e.message) || "Paiement impossible.")); setBusy(false); }
+  };
+  const fmtP = (n) => Number(n).toLocaleString("fr-FR").replace(/\u202f/g, " ");
+  const card = { background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" };
+  return (
+    <div className="space-y-3">
+      <div className="rounded-xl p-4 space-y-1" style={card}>
+        <div className="text-sm font-semibold">💎 MTE Premium</div>
+        {P.active
+          ? <div className="text-sm" style={{ color: "#15803D" }}>{shopId === TEST_SHOP_CODE ? "Actif (commerce de test)." : `Actif jusqu'au ${end.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })} (${daysLeft} jour${daysLeft > 1 ? "s" : ""}).`}</div>
+          : <div className="text-sm" style={{ color: "#5B6B7C" }}>Tu es en Standard. Tout ce que tu utilises aujourd'hui reste inclus.</div>}
+      </div>
+      <div className="rounded-xl p-4 space-y-2 text-sm" style={card}>
+        <div className="font-semibold">Ce que le Premium ajoute</div>
+        <ul className="space-y-1" style={{ color: "#16212E" }}>
+          <li>✨ Assistant IA : pose tes questions sur tes ventes et ton stock (100 par mois).</li>
+          <li>👥 Plus de personnel : jusqu'à {STD_MAX_PEOPLE} vendeurs et caissiers en Standard, sans limite en Premium.</li>
+          <li>🏬 Plus de dépôts : {STD_MAX_DEPOTS} en Standard, sans limite en Premium.</li>
+        </ul>
+      </div>
+      {real && !P.active && (
+        <div className="rounded-xl p-4 space-y-2" style={card}>
+          {!P.trialUsed && <button type="button" disabled={busy} onClick={trial} className="w-full min-h-[44px] rounded-lg text-sm font-medium disabled:opacity-50" style={{ background: "#15803D", color: "#FFFFFF" }}>Essayer gratuitement 7 jours (une seule fois)</button>}
+          {plans && plans.enabled && plans.premium && (<>
+            <button type="button" disabled={busy} onClick={() => buy(1)} className="w-full min-h-[44px] rounded-lg text-sm font-medium disabled:opacity-50" style={{ background: "#0B5FA8", color: "#FFFFFF" }}>Premium 1 mois : {fmtP(plans.premium[1])} FCFA</button>
+            <button type="button" disabled={busy} onClick={() => buy(12)} className="w-full min-h-[44px] rounded-lg text-sm font-medium disabled:opacity-50" style={{ background: "#A84F08", color: "#FFFFFF" }}>Premium 1 an : {fmtP(plans.premium[12])} FCFA (2 mois offerts)</button>
+          </>)}
+          {plans && !plans.enabled && <p className="text-xs" style={{ color: "#5B6B7C" }}>Le paiement en ligne n'est pas disponible pour le moment.</p>}
+        </div>
+      )}
+      {real && P.active && plans && plans.enabled && plans.premium && (
+        <div className="rounded-xl p-4 space-y-2" style={card}>
+          <div className="text-xs" style={{ color: "#5B6B7C" }}>Prolonger : la durée s'ajoute à la fin actuelle.</div>
+          <button type="button" disabled={busy} onClick={() => buy(1)} className="w-full min-h-[44px] rounded-lg text-sm font-medium disabled:opacity-50" style={{ background: "#0B5FA8", color: "#FFFFFF" }}>+1 mois : {fmtP(plans.premium[1])} FCFA</button>
+          <button type="button" disabled={busy} onClick={() => buy(12)} className="w-full min-h-[44px] rounded-lg text-sm font-medium disabled:opacity-50" style={{ background: "#A84F08", color: "#FFFFFF" }}>+1 an : {fmtP(plans.premium[12])} FCFA</button>
+        </div>
+      )}
+      {msg && <div role="status" className="text-sm" style={{ color: "#16212E" }}>{msg}</div>}
+    </div>
+  );
+}
+
 function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onLegal, onEndService, onLogout, onLeaveShop }) {
   const Row = ({ icon: Icon, label, onClick, danger, href }) => {
     const inner = (
@@ -4930,6 +5022,7 @@ function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onL
         </>
       )}
       <Card>
+        <Row icon={Sparkles} label={SETTINGS_TITLES.premium} onClick={() => onOpen("premium")} />
         <Row icon={Smartphone} label={SETTINGS_TITLES.fees} onClick={() => onOpen("fees")} />
         <Row icon={Receipt} label={SETTINGS_TITLES.limits} onClick={() => onOpen("limits")} />
         <Row icon={CalendarClock} label={SETTINGS_TITLES.bordereau} onClick={() => onOpen("bordereau")} />
@@ -5098,6 +5191,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "limits" && <FeeGrids />}
       {page === "bordereau" && <BordereauPage sales={sales} shopName={shopName} currentUser={currentUser} />}
       {page === "help" && <HelpPage />}
+      {page === "premium" && <PremiumPage shopId={shopId} />}
       {page === "privacyData" && <PrivacyDataPage shopId={shopId} isAdmin={isAdmin} onLegal={setLegalDoc} onDeleted={onLeaveShop} />}
       {page === "compte" && <MteMoneyAccount shopId={shopId} shopName={shopName} subEnd={subEnd} lifetime={subLifetime} momoEnabled={momoEnabled} momoTx={momoTx} momoFloats={momoFloats} />}
       {page === "business" && isAdmin && (
@@ -6102,6 +6196,8 @@ function AppInner() {
   const [subBlocked, setSubBlocked] = useState(false);
   const [subEnd, setSubEnd] = useState(null);
   const [subLifetime, setSubLifetime] = useState(false);
+  const [premiumUntil, setPremiumUntil] = useState(null);
+  const [premiumTrialUsed, setPremiumTrialUsed] = useState(false);
 
   // Vérifie le statut d'abonnement du commerce : bloque intégralement l'accès
   // (y compris la connexion) dès que la période d'essai ou l'abonnement est expiré,
@@ -6119,6 +6215,8 @@ function AppInner() {
         if (cancelled) return;
         setSubEnd(entry?.subscriptionUntil || null);
         setSubLifetime(!!st.lifetime);
+        setPremiumUntil(st.premiumUntil || null);
+        setPremiumTrialUsed(!!st.premiumTrialUsed);
         if (!entry?.subscriptionUntil) {
           setSubBlocked(true);
         } else {
@@ -7001,8 +7099,12 @@ function AppInner() {
     setPinTarget(seller);
     setPinPrompt("login-vendeur");
   };
+  const isPremium = shopId === TEST_SHOP_CODE || (!!premiumUntil && new Date(premiumUntil) > new Date());
+  const openPremium = () => { pendingSettingsPage = "premium"; window.dispatchEvent(new Event("mte-settings-page")); setTab("reglages"); };
+  const premiumCtx = { active: isPremium, until: premiumUntil, trialUsed: premiumTrialUsed, openPremium, refresh: () => setSubTick((n) => n + 1) };
+  const askPremium = (what) => { if (window.confirm(`${what}\n\nPasser en Premium (essai gratuit de 7 jours) ?`)) openPremium(); };
   const requestCreateGerant = () => { setPinError(""); setPinPrompt("create-gerant"); };
-  const requestCreateVendeur = (name, commission) => { setPinError(""); setPinTarget({ name, commission }); setPinPrompt("create-vendeur"); };
+  const requestCreateVendeur = (name, commission) => { if (!isPremium && sellers.length + cashiers.length >= STD_MAX_PEOPLE) { askPremium(`Le Standard permet ${STD_MAX_PEOPLE} personnes (vendeurs et caissiers).`); return; } setPinError(""); setPinTarget({ name, commission }); setPinPrompt("create-vendeur"); };
 
   const requestCaissierLogin = async (cashier) => {
     setPinError("");
@@ -7016,7 +7118,7 @@ function AppInner() {
     setPinTarget(cashier);
     setPinPrompt("login-caissier");
   };
-  const requestCreateCaissier = (name) => { setPinError(""); setPinTarget({ name }); setPinPrompt("create-caissier"); };
+  const requestCreateCaissier = (name) => { if (!isPremium && sellers.length + cashiers.length >= STD_MAX_PEOPLE) { askPremium(`Le Standard permet ${STD_MAX_PEOPLE} personnes (vendeurs et caissiers).`); return; } setPinError(""); setPinTarget({ name }); setPinPrompt("create-caissier"); };
   const removeCashier = (id) => setCashiers((prev) => prev.filter((c) => c.id !== id));
   const renameCashier = (id, name) => setCashiers((prev) => prev.map((c) => (c.id === id ? { ...c, name } : c)));
 
@@ -7375,6 +7477,7 @@ function AppInner() {
       )}
 
       <AdSplash isAdmin={isAdmin} onGo={(t, p) => { pendingSettingsPage = p; window.dispatchEvent(new Event("mte-settings-page")); setTab(t); }} />
+      <PremiumContext.Provider value={premiumCtx}>
       <main className="max-w-lg md:max-w-3xl mx-auto px-4 pb-4">
         {["vente", "stock", "clients", "historique", "dashboard", "reglages", "momo"].includes(tab) && (
           <div className="pt-3"><AdBanner isAdmin={isAdmin} onGo={(t, p) => { pendingSettingsPage = p; window.dispatchEvent(new Event("mte-settings-page")); setTab(t); }} /></div>
@@ -7416,7 +7519,7 @@ function AppInner() {
             onRestore={restoreBackup}
             onUpdatePerson={updatePerson}
             depots={depots}
-            onSaveDepots={setCustomDepots}
+            onSaveDepots={(list) => { if (!isPremium && Array.isArray(list) && list.length > STD_MAX_DEPOTS && list.length > depots.length) { askPremium(`Le Standard permet ${STD_MAX_DEPOTS} dépôts.`); return; } setCustomDepots(list); }}
             onRenameDepot={renameDepot}
             categories={categories}
             onSaveCategories={setCustomCategories}
@@ -7481,6 +7584,7 @@ function AppInner() {
           />
         )}
       </main>
+      </PremiumContext.Provider>
 
       {receiptData && <ReceiptModal receipt={receiptData} onClose={() => setReceiptData(null)} format={receiptFormat} channel={shopChannel} />}
 

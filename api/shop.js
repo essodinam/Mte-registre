@@ -15,7 +15,7 @@
 // Le code de parrainage est distinct du code du commerce : le partager ne donne aucun accès.
 // La récompense de parrainage est créditée côté serveur (voir activateSignup dans _saspay.js) seulement après un paiement confirmé.
 import crypto from "node:crypto";
-import { cfg, db, validCode, REGISTRY_KEY, telegram } from "./_saspay.js";
+import { cfg, db, validCode, REGISTRY_KEY, telegram, premiumActive, PREMIUM_TRIAL_DAYS } from "./_saspay.js";
 import { getVapid, sendPush, validSub } from "./_push.js";
 
 export const REF_REWARD_MONTHS = 1; // mois offerts au parrain pour chaque filleul qui paie
@@ -97,7 +97,7 @@ export default async function handler(req, res) {
       if (!validCode(shopId)) return res.status(400).json({ error: "Commerce invalide." });
       const list = await readKey(REGISTRY_KEY); const L = Array.isArray(list) ? list : [];
       const i = L.findIndex((s) => s.code === shopId);
-      if (action === "status") return res.status(200).json(i < 0 ? { found: false } : { found: true, subscriptionUntil: L[i].subscriptionUntil || null, businessType: L[i].businessType || null, lifetime: !!L[i].lifetime });
+      if (action === "status") return res.status(200).json(i < 0 ? { found: false } : { found: true, subscriptionUntil: L[i].subscriptionUntil || null, businessType: L[i].businessType || null, lifetime: !!L[i].lifetime, premiumUntil: L[i].premiumUntil || null, premiumTrialUsed: !!L[i].premiumTrialUsed });
       const type = String(body.businessType || "").replace(/[^\w-]/g, "").slice(0, 30) || null;
       let next = null;
       if (i < 0) next = [...L, { code: shopId, businessType: type, createdAt: new Date().toISOString(), subscriptionUntil: new Date(Date.now() + 3 * 86400000).toISOString() }];
@@ -258,6 +258,21 @@ export default async function handler(req, res) {
       const h = hashPin(next, `${sid}:gerant`);
       await writeKey2(`adminPin:${sid}`, h);
       return res.status(200).json({ ok: true, token: mint(c, sid, "gerant", { name: "Gérant", v: tag(h) }) });
+    }
+
+    if (action === "premiumTrial") {
+      // Essai Premium gratuit : une seule fois par commerce, réservé au gérant.
+      if (p.role !== "gerant") return res.status(403).json({ error: "Réservé au gérant." });
+      if (sid === "TEST-MTE-DEV" || sid.startsWith("DEMO-") || !validCode(sid)) return res.status(403).json({ error: "Indisponible pour ce commerce." });
+      const reg = await readKey(REGISTRY_KEY); const list = Array.isArray(reg) ? reg : [];
+      const entry = list.find((x) => x.code === sid);
+      if (!entry) return res.status(404).json({ error: "Commerce introuvable." });
+      if (entry.premiumTrialUsed) return res.status(409).json({ error: "L'essai gratuit a déjà été utilisé pour ce commerce." });
+      if (premiumActive(entry)) return res.status(409).json({ error: "Le Premium est déjà actif." });
+      const until = new Date(Date.now() + PREMIUM_TRIAL_DAYS * 86400000).toISOString();
+      await writeKey2(REGISTRY_KEY, list.map((x) => (x.code === sid ? { ...x, premiumUntil: until, premiumTrialUsed: true } : x)));
+      try { await telegram(`💎 MTE Registre — essai Premium démarré : ${sid} (${PREMIUM_TRIAL_DAYS} jours)`); } catch (e) { /* non bloquant */ }
+      return out(200, { ok: true, premiumUntil: until }, p);
     }
 
     if (action === "pushKey" || action === "pushSubscribe" || action === "pushUnsubscribe" || action === "pushTest") {

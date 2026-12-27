@@ -17,6 +17,12 @@ export const REGISTRY_KEY = "shops_registry";
 //   LIFETIME_PRICE_XOF (défaut 70000), LIFETIME_MAX (défaut 30)
 export const LIFETIME_PRICE = (() => { const n = Number(process.env.LIFETIME_PRICE_XOF); return Number.isFinite(n) && n > 0 ? Math.round(n) : 70000; })();
 export const LIFETIME_MAX = (() => { const n = Number(process.env.LIFETIME_MAX); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 30; })();
+// Premium : options en plus du Standard (assistant IA, plus de personnel et de dépôts, rapport détaillé).
+//   PREMIUM_PRICE_XOF (défaut 5000 / mois), PREMIUM_PRICE_YEAR_XOF (défaut 50000 / an)
+const envPrice = (n, d) => { const v = Number(process.env[n]); return Number.isFinite(v) && v > 0 ? Math.round(v) : d; };
+export const PREMIUM_PLANS = { 1: envPrice("PREMIUM_PRICE_XOF", 5000), 12: envPrice("PREMIUM_PRICE_YEAR_XOF", 50000) };
+export const PREMIUM_TRIAL_DAYS = 7;
+export const premiumActive = (s) => !!(s && s.premiumUntil && new Date(s.premiumUntil) > new Date());
 export const LIFETIME_UNTIL = "2999-12-31T00:00:00.000Z";
 export const lifetimeLeft = (list) => Math.max(0, LIFETIME_MAX - (Array.isArray(list) ? list.filter((s) => s.lifetime).length : 0));
 export const validCode = (c) => /^[A-Za-z0-9-]{1,64}$/.test(c || "");
@@ -72,6 +78,26 @@ export async function extendSubscription(c, shopId, months) {
   return until;
 }
 
+// Prolonge le Premium du commerce de `months` mois (à partir d'aujourd'hui, ou de la fin actuelle si elle est future).
+export async function extendPremium(c, shopId, months) {
+  const { rest, must } = db(c);
+  const r = await must(await rest(`kv_store?key=eq.${encodeURIComponent(REGISTRY_KEY)}&select=value`));
+  const rows = await r.json();
+  const list = Array.isArray(rows[0]?.value) ? rows[0].value : [];
+  let until = null;
+  const next = list.map((s) => {
+    if (s.code !== shopId) return s;
+    const base = s.premiumUntil && new Date(s.premiumUntil) > new Date() ? new Date(s.premiumUntil) : new Date();
+    base.setMonth(base.getMonth() + months);
+    until = base.toISOString();
+    return { ...s, premiumUntil: until };
+  });
+  if (!until) throw new Error("Commerce introuvable dans le registre.");
+  await must(await rest("kv_store", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ key: REGISTRY_KEY, value: next, updated_at: new Date().toISOString() }) }));
+  try { await telegram(`💎 MTE Registre — Premium payé : ${shopId} +${months} mois, jusqu'au ${until.slice(0, 10)}`); } catch (e) { /* non bloquant */ }
+  return until;
+}
+
 // Passe un commerce existant en licence à vie (une seule fois : sans effet s'il l'est déjà).
 export async function grantLifetime(c, shopId) {
   const { rest, must } = db(c);
@@ -107,7 +133,8 @@ export async function settle(c, pending) {
   if (pending.kind === "sale") return { paid: true }; // vente en boutique : pas d'abonnement à prolonger
   try {
     const isLifetime = String(pending.label || "").includes("lf|");
-    const until = pending.kind === "signup" ? await activateSignup(c, pending) : isLifetime ? await grantLifetime(c, pending.shop_id) : await extendSubscription(c, pending.shop_id, pending.months);
+    const isPremium = String(pending.label || "").startsWith("pm|");
+    const until = pending.kind === "signup" ? await activateSignup(c, pending) : isPremium ? await extendPremium(c, pending.shop_id, Number(pending.months) || 1) : isLifetime ? await grantLifetime(c, pending.shop_id) : await extendSubscription(c, pending.shop_id, pending.months);
     return { paid: true, until };
   } catch (e) {
     // Échec : on libère la ligne pour pouvoir réessayer.
