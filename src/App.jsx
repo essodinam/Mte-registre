@@ -808,6 +808,88 @@ function getSubscriptionStatus(subscriptionUntil, lifetime) {
   return { label: `À jour · jusqu'au ${new Date(subscriptionUntil).toLocaleDateString("fr-FR")}`, color: "#15803D" };
 }
 
+function AdsManager({ auth }) {
+  const [open, setOpen] = useState(false);
+  const [cfg, setCfg] = useState(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({ slot: "banner", alt: "", act: "share", extra: "", from: "", to: "", img: "" });
+  const load = async () => { try { const d = await adminCall("adsGet", null); setCfg({ hide: [], banner: [], splash: [], ...(d.ads || {}) }); } catch (e) { setMsg(e.message); } };
+  useEffect(() => { if (open && !cfg) load(); }, [open]);
+  const pick = (file) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL("image/jpeg", 0.85).split(",")[1]);
+    };
+    img.onerror = () => reject(new Error("Image illisible."));
+    img.src = URL.createObjectURL(file);
+  });
+  const onFile = async (file) => {
+    if (!file) return;
+    setBusy(true); setMsg("Envoi de l'image…");
+    try { const d = await adminCall("adsUpload", auth, { data: await pick(file) }); setF((x) => ({ ...x, img: d.url })); setMsg("✓ Image envoyée."); }
+    catch (e) { setMsg(e.message); }
+    setBusy(false);
+  };
+  const save = async (next) => {
+    setBusy(true);
+    try { await adminCall("adsSet", auth, next); adsCfgCache = null; setCfg(next); setMsg("✓ Enregistré. Les utilisateurs verront le changement à leur prochaine ouverture."); }
+    catch (e) { setMsg(e.message); }
+    setBusy(false);
+  };
+  const add = () => {
+    if (!f.img) { setMsg("Choisis d'abord une image."); return; }
+    const act = f.act === "wa" ? "wa:" + (f.extra || "Bonjour, je veux en savoir plus sur MTE Registre.") : f.act === "url" ? "url:" + f.extra : f.act;
+    const item = { id: "c" + Date.now().toString(36), img: f.img, alt: f.alt || "Publicité", act, from: f.from, to: f.to };
+    save({ ...cfg, [f.slot]: [...cfg[f.slot], item] });
+    setF({ ...f, img: "", alt: "", extra: "" });
+  };
+  const inp = { border: "1px solid #D5E2F0", background: "#FFFFFF", color: "#16212E" };
+  const builtin = [...ADS_BANNER.map((a) => ({ ...a, slot: "Bannière" })), ...ADS_SPLASH.map((a) => ({ ...a, slot: "Plein écran" }))];
+  return (
+    <div className="rounded-xl p-3 text-sm space-y-3" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}>
+      <button type="button" onClick={() => setOpen(!open)} className="w-full flex items-center justify-between font-medium min-h-[44px]">
+        <span>📣 Publicités de l'application</span><span>{open ? "−" : "+"}</span>
+      </button>
+      {open && cfg && (
+        <div className="space-y-3">
+          <div className="text-xs" style={{ color: "#5B6B7C" }}>Pubs de base : décoche pour en masquer.</div>
+          {builtin.map((a) => (
+            <label key={a.id} className="flex items-center gap-2 min-h-[44px]">
+              <input type="checkbox" checked={!cfg.hide.includes(a.id)} disabled={busy} onChange={() => save({ ...cfg, hide: cfg.hide.includes(a.id) ? cfg.hide.filter((x) => x !== a.id) : [...cfg.hide, a.id] })} />
+              <img src={a.img} alt="" className="h-9 w-14 object-cover rounded" /><span className="text-xs">{a.slot} · {a.alt}</span>
+            </label>
+          ))}
+          <div className="text-xs pt-1" style={{ color: "#5B6B7C" }}>Mes pubs ajoutées :</div>
+          {["banner", "splash"].flatMap((k) => cfg[k].map((a) => (
+            <div key={a.id} className="flex items-center gap-2">
+              <img src={a.img} alt="" className="h-9 w-14 object-cover rounded" />
+              <div className="flex-1 min-w-0 text-xs"><div className="truncate">{k === "banner" ? "Bannière" : "Plein écran"} · {a.alt}</div><div style={{ color: "#5B6B7C" }}>{a.from || "…"} → {a.to || "…"}</div></div>
+              <button type="button" disabled={busy} onClick={() => window.confirm("Supprimer cette pub ?") && save({ ...cfg, [k]: cfg[k].filter((x) => x.id !== a.id) })} className="min-h-[44px] px-3" style={{ color: "#C23B2B" }}>Suppr.</button>
+            </div>
+          )))}
+          {!cfg.banner.length && !cfg.splash.length && <div className="text-xs" style={{ color: "#5B6B7C" }}>Aucune pub ajoutée.</div>}
+          <div className="space-y-2 pt-2" style={{ borderTop: "1px solid #E3EAF2" }}>
+            <div className="font-medium">Ajouter une pub</div>
+            <select value={f.slot} onChange={(e) => setF({ ...f, slot: e.target.value })} className="w-full px-3 py-3 rounded-lg" style={inp}><option value="banner">Bannière (image large 1200×480)</option><option value="splash">Plein écran à l'ouverture (image verticale)</option></select>
+            <input type="file" accept="image/*" disabled={busy} onChange={(e) => onFile(e.target.files && e.target.files[0])} className="w-full text-xs" />
+            {f.img && <img src={f.img} alt="" className="h-24 rounded" />}
+            <input value={f.alt} onChange={(e) => setF({ ...f, alt: e.target.value })} placeholder="Description courte (accessibilité)" className="w-full px-3 py-3 rounded-lg" style={inp} />
+            <select value={f.act} onChange={(e) => setF({ ...f, act: e.target.value })} className="w-full px-3 py-3 rounded-lg" style={inp}><option value="share">Au clic : partager l'appli</option><option value="compte">Au clic : ouvrir la licence</option><option value="fees">Au clic : calculer les frais</option><option value="wa">Au clic : WhatsApp (message)</option><option value="url">Au clic : ouvrir un lien https</option></select>
+            {(f.act === "wa" || f.act === "url") && <input value={f.extra} onChange={(e) => setF({ ...f, extra: e.target.value })} placeholder={f.act === "wa" ? "Message WhatsApp" : "https://…"} className="w-full px-3 py-3 rounded-lg" style={inp} />}
+            <div className="flex gap-2"><label className="flex-1 text-xs">Début<input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} className="w-full px-2 py-2 rounded-lg" style={inp} /></label><label className="flex-1 text-xs">Fin<input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} className="w-full px-2 py-2 rounded-lg" style={inp} /></label></div>
+            <button type="button" disabled={busy || !f.img || (f.act === "url" && !/^https:\/\//.test(f.extra))} onClick={add} className="w-full py-3 rounded-lg font-medium" style={{ background: "#0B5FA8", color: "#FFFFFF", opacity: busy || !f.img ? 0.5 : 1 }}>Publier cette pub</button>
+          </div>
+        </div>
+      )}
+      {msg && <div role="status" className="text-xs" style={{ color: "#5B6B7C" }}>{msg}</div>}
+    </div>
+  );
+}
+
 function DevPanel({ onOpenShop, onClose }) {
   const [gate, setGate] = useState(true);
   const [error, setError] = useState("");
@@ -985,6 +1067,7 @@ function DevPanel({ onOpenShop, onClose }) {
           </span>
           <span style={{ color: "#15803D" }} className="text-xs">Mode test</span>
         </button>
+        <AdsManager auth={codeRef.current} />
         <button onClick={cleanDemos} className="mx-auto block text-[11px] px-3 py-1.5 rounded-full" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#5B6B7C" }}>
           🧹 Nettoyer les démos et le mode test
         </button>
@@ -4496,25 +4579,45 @@ function runAd(act, isAdmin, onGo) {
   if (act === "share") return shareApp();
   if (act === "compte") return isAdmin ? onGo("reglages", "compte") : onGo("reglages", "fees");
   if (act === "fees") return onGo("reglages", "fees");
+  if (act.startsWith("url:")) { window.open(act.slice(4), "_blank", "noopener"); return; }
   if (act.startsWith("wa:")) window.open(`https://wa.me/22871670258?text=${encodeURIComponent(act.slice(3))}`, "_blank", "noopener");
 }
+let adsCfgCache = null;
+function useAds() {
+  const [cfg, setCfg] = useState(adsCfgCache);
+  useEffect(() => {
+    if (adsCfgCache) return undefined;
+    let off = false;
+    adminCall("adsGet", null).then((d) => { adsCfgCache = d.ads || {}; if (!off) setCfg(adsCfgCache); }).catch(() => { adsCfgCache = {}; });
+    return () => { off = true; };
+  }, []);
+  const day = new Date().toISOString().slice(0, 10);
+  const live = (a) => (!a.from || a.from <= day) && (!a.to || a.to >= day);
+  const hide = (cfg && cfg.hide) || [];
+  return {
+    banner: [...ADS_BANNER.filter((a) => !hide.includes(a.id)), ...((cfg && cfg.banner) || []).filter(live)],
+    splash: [...ADS_SPLASH.filter((a) => !hide.includes(a.id)), ...((cfg && cfg.splash) || []).filter(live)],
+  };
+}
 function AdBanner({ isAdmin, onGo }) {
-  const [i, setI] = useState(0);
+  const ads = useAds().banner;
+  const [i0, setI] = useState(0);
+  const i = ads.length ? i0 % ads.length : 0;
   const [hidden, setHidden] = useState(() => { try { return sessionStorage.getItem("mte_ad_hide") === "1"; } catch { return false; } });
   useEffect(() => {
     if (hidden) return undefined;
-    const t = setInterval(() => setI((x) => (x + 1) % ADS_BANNER.length), 5000);
+    const t = setInterval(() => setI((x) => x + 1), 5000);
     return () => clearInterval(t);
   }, [hidden]);
-  if (hidden) return null;
+  if (hidden || !ads.length) return null;
   return (
     <div className="relative rounded-2xl overflow-hidden mb-3" style={{ background: "#0B5FA8" }}>
-      <button type="button" onClick={() => runAd(ADS_BANNER[i].act, isAdmin, onGo)} className="block w-full" aria-label={ADS_BANNER[i].alt}>
-        <img src={ADS_BANNER[i].img} alt={ADS_BANNER[i].alt} className="w-full block" style={{ aspectRatio: "1200 / 480", objectFit: "cover" }} />
+      <button type="button" onClick={() => runAd(ads[i].act, isAdmin, onGo)} className="block w-full" aria-label={ads[i].alt}>
+        <img src={ads[i].img} alt={ads[i].alt} className="w-full block" style={{ aspectRatio: "1200 / 480", objectFit: "cover" }} />
       </button>
       <button type="button" aria-label="Masquer les publicités" onClick={() => { try { sessionStorage.setItem("mte_ad_hide", "1"); } catch { /* ignoré */ } setHidden(true); }} className="absolute top-1 right-1 w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "#00000066", color: "#fff" }}><X size={16} /></button>
       <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5 pointer-events-none">
-        {ADS_BANNER.map((a, k) => <span key={a.id} className="h-1.5 rounded-full" style={{ width: k === i ? 18 : 6, background: k === i ? "#fff" : "#ffffff88" }} />)}
+        {ads.map((a, k) => <span key={a.id} className="h-1.5 rounded-full" style={{ width: k === i ? 18 : 6, background: k === i ? "#fff" : "#ffffff88" }} />)}
       </div>
     </div>
   );
@@ -4523,14 +4626,15 @@ function AdSplash({ isAdmin, onGo }) {
   const today = new Date().toISOString().slice(0, 10);
   const [open, setOpen] = useState(() => adSafe.get("mte_ad_splash_day") !== today);
   const [left, setLeft] = useState(5);
-  const ad = ADS_SPLASH[Math.floor(Date.now() / 86400000) % ADS_SPLASH.length];
+  const splashAds = useAds().splash;
+  const ad = splashAds.length ? splashAds[Math.floor(Date.now() / 86400000) % splashAds.length] : null;
   useEffect(() => { if (open) adSafe.set("mte_ad_splash_day", today); }, [open, today]);
   useEffect(() => {
     if (!open || left <= 0) return undefined;
     const t = setTimeout(() => setLeft((x) => x - 1), 1000);
     return () => clearTimeout(t);
   }, [open, left]);
-  if (!open) return null;
+  if (!open || !ad) return null;
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center" style={{ background: "#000000cc" }} role="dialog" aria-label="Publicité">
       <div className="relative h-full max-h-[100dvh] w-full max-w-md flex items-center justify-center p-3">

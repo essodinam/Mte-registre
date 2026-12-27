@@ -15,6 +15,7 @@ const REGISTRY_KEY = "shops_registry";
 const TEST_SHOP_CODE = "TEST-MTE-DEV";
 const DEMO_PREFIX = "DEMO-";
 const BUCKET = "product-photos";
+const ADS_KEY = "app_ads";
 const EXPORT_KEYS = ["products", "sales", "businessType", "shopName", "sellers", "cashiers", "clients", "hours", "shifts", "expenses"];
 
 const sha = (code) => crypto.createHash("sha256").update("wuri-access:" + code).digest("hex");
@@ -95,7 +96,7 @@ export default async function handler(req, res) {
   const rpId = host.split(":")[0];
   const origin = `https://${host}`;
 
-  const PUBLIC_ACTIONS = ["bioOptions", "bioLogin"];
+  const PUBLIC_ACTIONS = ["bioOptions", "bioLogin", "adsGet"];
   let isDev = false, isOwner = false;
   if (!PUBLIC_ACTIONS.includes(action)) {
     if (body.token) {
@@ -227,6 +228,39 @@ export default async function handler(req, res) {
         const reg = await readKey(REGISTRY_KEY);
         if (Array.isArray(reg)) await writeKey(REGISTRY_KEY, reg.filter((s) => !String(s.code).startsWith(DEMO_PREFIX) && s.code !== TEST_SHOP_CODE));
         return res.status(200).json({ ok: true, count: codes.length });
+      }
+
+      case "adsGet": {
+        // Lecture publique de la configuration des publicités (aucune donnée sensible).
+        const v = await readKey(ADS_KEY);
+        return res.status(200).json({ ads: v && typeof v === "object" ? v : { hide: [], banner: [], splash: [] } });
+      }
+
+      case "adsSet": {
+        const base = `${URL_}/storage/v1/object/public/${BUCKET}/_ads/`;
+        const clean = (list) => (Array.isArray(list) ? list : []).slice(0, 12).map((a, i) => {
+          const img = String(a && a.img || "");
+          const act = String(a && a.act || "share");
+          if (!img.startsWith(base)) throw new Error("Image non valide : envoie-la depuis le panneau.");
+          if (!/^(compte|fees|share|wa:.{1,200}|url:https:\/\/.{3,300})$/.test(act)) throw new Error("Action de la pub non valide.");
+          const day = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(String(d || "")) ? String(d) : "");
+          return { id: String(a.id || "x" + Date.now() + i).replace(/[^\w-]/g, "").slice(0, 40), img, alt: String(a.alt || "Publicité").slice(0, 120), act, from: day(a.from), to: day(a.to) };
+        });
+        const hide = (Array.isArray(body.hide) ? body.hide : []).map((x) => String(x).replace(/[^\w-]/g, "").slice(0, 40)).slice(0, 30);
+        await writeKey(ADS_KEY, { hide, banner: clean(body.banner), splash: clean(body.splash) });
+        return res.status(200).json({ ok: true });
+      }
+
+      case "adsUpload": {
+        // Envoie une image de pub (JPEG ou PNG, 1,5 Mo max) dans le stockage, dossier _ads.
+        const buf = Buffer.from(String(body.data || ""), "base64");
+        if (!buf.length || buf.length > 1.5 * 1024 * 1024) return res.status(400).json({ error: "Image vide ou trop lourde (1,5 Mo max)." });
+        const jpg = buf[0] === 0xff && buf[1] === 0xd8, png = buf[0] === 0x89 && buf[1] === 0x50;
+        if (!jpg && !png) return res.status(400).json({ error: "Format non accepté (JPEG ou PNG)." });
+        const path = `_ads/${Date.now()}-${crypto.randomBytes(3).toString("hex")}.${jpg ? "jpg" : "png"}`;
+        const r = await fetch(`${URL_}/storage/v1/object/${BUCKET}/${path}`, { method: "POST", headers: { ...H, "Content-Type": jpg ? "image/jpeg" : "image/png", "x-upsert": "true" }, body: buf });
+        if (!r.ok) return res.status(502).json({ error: `Envoi impossible (${r.status}).` });
+        return res.status(200).json({ url: `${URL_}/storage/v1/object/public/${BUCKET}/${path}` });
       }
 
       case "export": {
