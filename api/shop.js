@@ -103,6 +103,7 @@ export default async function handler(req, res) {
       if (i < 0) next = [...L, { code: shopId, businessType: type, createdAt: new Date().toISOString(), subscriptionUntil: new Date(Date.now() + 3 * 86400000).toISOString() }];
       else if (type && L[i].businessType !== type) next = L.map((s, k) => (k === i ? { ...s, businessType: type } : s));
       if (next) await writeKey2(REGISTRY_KEY, next);
+      if (i < 0 && shopId !== "TEST-MTE-DEV" && !shopId.startsWith("DEMO-") && !tooMany("tg-register", 20)) { try { await telegram(`🆕 MTE Registre — nouveau commerce d'essai (3 jours) : ${shopId}${type ? ` · ${type}` : ""}`); } catch (e) { /* non bloquant */ } }
       return res.status(200).json({ ok: true });
     }
     if (action === "mine") {
@@ -126,6 +127,18 @@ export default async function handler(req, res) {
     if (action === "session") {
       const shopId = String(body.shopId || "");
       if (!validCode(shopId)) return res.status(400).json({ error: "Commerce invalide." });
+      // Nouvelle version en ligne ? Le premier appel après un déploiement prévient le propriétaire sur Telegram (une seule fois par version).
+      try {
+        const sha = process.env.VERCEL_GIT_COMMIT_SHA;
+        if (sha && process.env.VERCEL_ENV === "production") {
+          const ins = await rest("kv_store", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify({ key: `deploy:${sha.slice(0, 12)}`, value: { at: new Date().toISOString() }, updated_at: new Date().toISOString() }) });
+          const rows = ins.ok ? await ins.json() : [];
+          if (rows.length) {
+            const first = String(process.env.VERCEL_GIT_COMMIT_MESSAGE || "").split("\n")[0].slice(0, 200);
+            await telegram(`🚀 MTE Registre — nouvelle version en ligne (${sha.slice(0, 7)}) :\n${first}`);
+          }
+        }
+      } catch (e) { /* non bloquant */ }
       return res.status(200).json({ token: mint(c, shopId, "open") });
     }
     if (action === "resume") {

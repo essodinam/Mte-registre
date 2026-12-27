@@ -68,6 +68,7 @@ export async function extendSubscription(c, shopId, months) {
   });
   if (!until) throw new Error("Commerce introuvable dans le registre.");
   await must(await rest("kv_store", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ key: REGISTRY_KEY, value: next, updated_at: new Date().toISOString() }) }));
+  try { await telegram(`💳 MTE Registre — renouvellement : ${shopId} +${months} mois, jusqu'au ${until.slice(0, 10)}`); } catch (e) { /* non bloquant */ }
   return until;
 }
 
