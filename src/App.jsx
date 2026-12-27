@@ -808,6 +808,60 @@ function getSubscriptionStatus(subscriptionUntil, lifetime) {
   return { label: `À jour · jusqu'au ${new Date(subscriptionUntil).toLocaleDateString("fr-FR")}`, color: "#15803D" };
 }
 
+function PushToggle({ shopId }) {
+  const supported = typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    if (!supported) return;
+    navigator.serviceWorker.ready.then((r) => r.pushManager.getSubscription()).then((sub) => setOn(!!sub && Notification.permission === "granted")).catch(() => {});
+  }, [supported]);
+  if (!supported) return <p className="text-xs" style={{ color: "#5B6B7C" }}>Ce navigateur ne gère pas les notifications. Sur iPhone, ajoute d'abord l'application à l'écran d'accueil.</p>;
+  const toBytes = (b64) => { const pad = "=".repeat((4 - (b64.length % 4)) % 4); const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
+  const enable = async () => {
+    setBusy(true); setMsg("");
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") throw new Error("Autorisation refusée. Autorise les notifications dans les réglages du navigateur.");
+      const reg = await navigator.serviceWorker.ready;
+      const { publicKey } = await storage.pushKey(shopId);
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(publicKey) }));
+      await storage.pushSubscribe(shopId, sub.toJSON());
+      setOn(true); setMsg("✓ Activées sur ce téléphone.");
+    } catch (e) { setMsg(String((e && e.message) || "Activation impossible.")); }
+    setBusy(false);
+  };
+  const disable = async () => {
+    setBusy(true); setMsg("");
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) { await storage.pushUnsubscribe(shopId, sub.endpoint); await sub.unsubscribe(); }
+      setOn(false); setMsg("Notifications désactivées.");
+    } catch (e) { setMsg(String((e && e.message) || "Échec.")); }
+    setBusy(false);
+  };
+  const test = async () => {
+    setBusy(true); setMsg("");
+    try { const r = await storage.pushTest(shopId); setMsg(r.sent ? "✓ Test envoyé, regarde tes notifications." : "Aucun envoi réussi. Désactive puis réactive les notifications."); }
+    catch (e) { setMsg(String((e && e.message) || "Échec.")); }
+    setBusy(false);
+  };
+  return (
+    <div className="space-y-2">
+      <p className="text-xs" style={{ color: "#5B6B7C" }}>Reçois une notification sur ce téléphone quand des articles passent en stock bas (vérifié chaque soir) et quand ton abonnement arrive à échéance (7, 3 et 1 jour avant, puis le dernier jour).</p>
+      <div className="flex gap-2">
+        {on
+          ? <button type="button" disabled={busy} onClick={disable} className="flex-1 min-h-[44px] rounded-lg text-sm font-medium" style={{ border: "1px solid #D5E2F0", background: "#FFFFFF", color: "#16212E" }}>Désactiver</button>
+          : <button type="button" disabled={busy} onClick={enable} className="flex-1 min-h-[44px] rounded-lg text-sm font-medium" style={{ background: "#0B5FA8", color: "#FFFFFF" }}>Activer les notifications</button>}
+        {on && <button type="button" disabled={busy} onClick={test} className="flex-1 min-h-[44px] rounded-lg text-sm font-medium" style={{ background: "#0B5FA8", color: "#FFFFFF" }}>Envoyer un test</button>}
+      </div>
+      {msg && <div role="status" className="text-xs" style={{ color: "#5B6B7C" }}>{msg}</div>}
+    </div>
+  );
+}
+
 function AdsManager({ auth }) {
   const [open, setOpen] = useState(false);
   const [cfg, setCfg] = useState(null);
@@ -5178,6 +5232,12 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       </>)}
 
       {page === "alerts" && (<>
+      {isAdmin && shopId && !shopId.startsWith(DEMO_PREFIX) && (
+        <div>
+          <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Notifications sur ce téléphone</div>
+          <div className="rounded-lg p-3" style={{ background: "#E6F0FA", border: "1px solid #D5E2F0" }}><PushToggle shopId={shopId} /></div>
+        </div>
+      )}
       {isAdmin && (
         <div>
           <div className="text-xs uppercase tracking-wide mb-2" style={{ color: "#15803D" }}>Numéros WhatsApp d'alerte (jusqu'à 3)</div>

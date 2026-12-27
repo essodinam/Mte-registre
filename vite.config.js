@@ -26,7 +26,8 @@ export default defineConfig({
       workbox: {
         // Mise en cache de l'app shell pour un lancement hors-ligne.
         // Les données elles-mêmes viennent de Supabase et nécessitent une connexion.
-        globPatterns: ["**/*.{js,css,html,png,svg,ico}"]
+        globPatterns: ["**/*.{js,css,html,png,svg,ico}"],
+        importScripts: ["push-sw.js"]
       }
     })
   ]

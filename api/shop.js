@@ -6,6 +6,7 @@
 //   login    { token, who, id, pin }    : vérifie le mot de passe gérant ou le code d'un vendeur / caissier (5 essais, puis blocage 15 min)
 //   resume   { token }                  : échange un jeton « se souvenir » (empreinte) contre une session
 //   setGerantPassword { token, current, next } : crée ou change le mot de passe du gérant
+//   pushKey / pushSubscribe / pushUnsubscribe / pushTest { token, ... } : notifications sur le téléphone du gérant (stock bas, fin d'abonnement)
 //   deleteShop { token, password, confirm } : le gérant supprime définitivement son commerce (mot de passe + SUPPRIMER)
 //   addPerson { token, kind, name, commission, pin } : le gérant ajoute un vendeur ou un caissier
 //   photoSign { token, kind, productId } : adresse d'envoi signée pour une photo (dossier du commerce uniquement)
@@ -15,6 +16,7 @@
 // La récompense de parrainage est créditée côté serveur (voir activateSignup dans _saspay.js) seulement après un paiement confirmé.
 import crypto from "node:crypto";
 import { cfg, db, validCode, REGISTRY_KEY, telegram } from "./_saspay.js";
+import { getVapid, sendPush, validSub } from "./_push.js";
 
 export const REF_REWARD_MONTHS = 1; // mois offerts au parrain pour chaque filleul qui paie
 export const REF_CAP_MONTHS = 12; // plafond de mois offerts par commerce
@@ -243,6 +245,30 @@ export default async function handler(req, res) {
       const h = hashPin(next, `${sid}:gerant`);
       await writeKey2(`adminPin:${sid}`, h);
       return res.status(200).json({ ok: true, token: mint(c, sid, "gerant", { name: "Gérant", v: tag(h) }) });
+    }
+
+    if (action === "pushKey" || action === "pushSubscribe" || action === "pushUnsubscribe" || action === "pushTest") {
+      if (p.role !== "gerant") return res.status(403).json({ error: "Réservé au gérant." });
+      if (!validCode(sid)) return res.status(403).json({ error: "Commerce invalide." });
+      const vapid = await getVapid({ get: readKey, set: async (k, v, ign) => must(await rest("kv_store", { method: "POST", headers: { Prefer: ign ? "resolution=ignore-duplicates" : "resolution=merge-duplicates" }, body: JSON.stringify({ key: k, value: v, updated_at: new Date().toISOString() }) })) });
+      if (action === "pushKey") return out(200, { publicKey: vapid.publicKey }, p);
+      const cur = await readKey(`push:${sid}`);
+      const rec = cur && Array.isArray(cur.subs) ? cur : { subs: [] };
+      if (action === "pushSubscribe") {
+        if (!validSub(body.subscription)) return res.status(400).json({ error: "Abonnement invalide." });
+        const sub = { endpoint: body.subscription.endpoint, keys: { p256dh: body.subscription.keys.p256dh, auth: body.subscription.keys.auth }, at: Date.now() };
+        rec.subs = [...rec.subs.filter((x) => x.endpoint !== sub.endpoint), sub].slice(-5);
+        await writeKey2(`push:${sid}`, rec);
+        return out(200, { ok: true }, p);
+      }
+      if (action === "pushUnsubscribe") {
+        rec.subs = rec.subs.filter((x) => x.endpoint !== String(body.endpoint || ""));
+        await writeKey2(`push:${sid}`, rec);
+        return out(200, { ok: true }, p);
+      }
+      let ok = 0;
+      for (const sub of rec.subs) if ((await sendPush(vapid, sub, { title: "🔔 MTE Registre", body: "Les notifications fonctionnent sur ce téléphone.", url: "/" })) === "ok") ok += 1;
+      return out(200, { sent: ok, devices: rec.subs.length }, p);
     }
 
     if (action === "deleteShop") {

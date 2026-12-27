@@ -1,14 +1,17 @@
 // MTE Registre — rapport quotidien envoyé sur Telegram (tâche planifiée Vercel).
 // Aucun secret dans ce fichier : tout vient des variables d'environnement Vercel
 // (SUPABASE_SERVICE_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, VITE_SUPABASE_URL).
+import { runPushAlerts } from "./_push.js";
 export default async function handler(req, res) {
+  let push = null;
+  try { push = await runPushAlerts(); } catch (e) { push = { error: String(e.message || e).slice(0, 120) }; }
   try {
     const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
     const KEY = process.env.SUPABASE_SERVICE_KEY;
     const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
     const CHAT = process.env.TELEGRAM_CHAT_ID;
     const INACTIVITY_DAYS = parseInt(process.env.INACTIVITY_DAYS || "3", 10);
-    if (!SUPABASE_URL || !KEY || !TOKEN || !CHAT) return res.status(500).json({ error: "Variables d'environnement manquantes" });
+    if (!SUPABASE_URL || !KEY || !TOKEN || !CHAT) return res.status(500).json({ error: "Variables d'environnement manquantes", push });
 
     const headers = { apikey: KEY, Authorization: `Bearer ${KEY}` };
     const last = await (await fetch(`${SUPABASE_URL}/rest/v1/kv_store?select=updated_at&order=updated_at.desc&limit=1`, { headers })).json();
@@ -41,7 +44,7 @@ export default async function handler(req, res) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: CHAT, text: msg, parse_mode: "Markdown" }),
     })).json();
-    return res.status(200).json({ ok: true, telegram: tg.ok === true });
+    return res.status(200).json({ ok: true, telegram: tg.ok === true, push });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
