@@ -5,7 +5,7 @@
 //   POST {action:"unpublish", shopId}                       → { published:false }
 // Sécurité : seul un instantané nettoyé (sans stock exact, sans coûts, sans code du commerce) est stocké
 // sous la clé `pub:<slug>`. Le code du commerce n'apparaît JAMAIS dans l'adresse ni dans la page.
-import { cfg, db, validCode, REGISTRY_KEY } from "./_saspay.js";
+import { cfg, db, validCode, REGISTRY_KEY, premiumActive } from "./_saspay.js";
 
 const hits = new Map();
 function tooMany(key, max) {
@@ -54,7 +54,7 @@ async function readKeys(rest, must, keys) {
 }
 const put = (rest, key, value) => rest("kv_store", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ key, value, updated_at: new Date().toISOString() }) });
 
-function page(slug, d) {
+function page(slug, d, noBrand = false) {
   const title = `${d.name} — produits et prix`;
   const url = `https://mte-registre.vercel.app/s/${slug}`;
   const prods = d.products.map((p, i) => `<article class="p" data-i="${i}" data-c="${esc(p.category)}">
@@ -91,7 +91,7 @@ ${d.hours ? `<p class="sub">Ouvert de ${esc(d.hours.open)} à ${esc(d.hours.clos
 <main>${cats.length > 1 ? `<div class="chips" role="group" aria-label="Catégories"><button class="chip" type="button" aria-pressed="true" data-c="">Tout</button>${cats.map((c) => `<button class="chip" type="button" aria-pressed="false" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
 ${d.products.length ? `<div class="grid" id="grid">${prods}</div>` : `<p class="empty">Les produits arrivent bientôt.</p>`}</main>
 <div id="bar"><span><b id="tot">0 FCFA</b><br><small id="cnt"></small></span><button id="send" type="button">Commander sur WhatsApp</button></div>
-<footer>Page créée avec <a href="https://mte-registre.vercel.app">MTE Registre</a></footer>
+${noBrand ? "" : `<footer>Page créée avec <a href="https://mte-registre.vercel.app">MTE Registre</a></footer>`}
 <script>
 var D=${data},q={};
 function fmt(n){return n.toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g," ")}
@@ -126,7 +126,10 @@ export default async function handler(req, res) {
       if (!v || !v.data) return notFound(res);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
-      return res.status(200).send(page(slug, v.data));
+      // Premium : la mention « Page créée avec MTE Registre » disparaît.
+      let noBrand = false;
+      try { const reg = (await readKeys(rest, must, [REGISTRY_KEY]))[REGISTRY_KEY]; noBrand = premiumActive((Array.isArray(reg) ? reg : []).find((x) => x.code === v.code)); } catch (e) { /* mention conservée */ }
+      return res.status(200).send(page(slug, v.data, noBrand));
     }
     if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée" });
     res.setHeader("Cache-Control", "no-store");

@@ -4628,7 +4628,7 @@ function LegalModal({ doc, onClose }) {
 }
 
 /* ---------- Menu des paramètres (style liste à icônes) ---------- */
-const SETTINGS_TITLES = { shop: "Informations du commerce", compte: "Mon compte MTE Money", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos", fees: "Calculer les frais", limits: "Frais des opérateurs", bordereau: "Bordereau d'encaissement", help: "Aide et commentaires", premium: "MTE Premium", privacyData: "Confidentialité et données" };
+const SETTINGS_TITLES = { shop: "Informations du commerce", compte: "Mon compte MTE Money", online: "Page en ligne et WhatsApp", team: "Équipe et accès", business: "Rapports et gestion", alerts: "Alertes et e-mail", security: "Sécurité et sauvegarde", about: "À propos", fees: "Calculer les frais", limits: "Frais des opérateurs", bordereau: "Bordereau d'encaissement", help: "Aide et commentaires", premium: "MTE Premium", detailed: "Rapport détaillé", privacyData: "Confidentialité et données" };
 // Thème des paramètres (inspiré des applis Mobile Money : en-tête dégradé bleu→orange, fond bleu clair, cartes blanches arrondies)
 const THEME = { bg: "#E6F0FA", blue: "#0B5FA8", blueDark: "#08467D", orange: "#F28C28", card: "#FFFFFF", text: "#16212E", muted: "#5B6B7C", line: "#E3EAF2" };
 function shareApp() {
@@ -4948,6 +4948,8 @@ function PremiumPage({ shopId }) {
           <li>✨ Assistant IA : pose tes questions sur tes ventes et ton stock (100 par mois).</li>
           <li>👥 Plus de personnel : jusqu'à {STD_MAX_PEOPLE} vendeurs et caissiers en Standard, sans limite en Premium.</li>
           <li>🏬 Plus de dépôts : {STD_MAX_DEPOTS} en Standard, sans limite en Premium.</li>
+          <li>📊 Rapport détaillé : marge par article, jours forts, comparaison avec la période précédente, export Excel.</li>
+          <li>🌐 Page en ligne sans la mention « Créée avec MTE Registre », et plus de publicité dans l'appli.</li>
         </ul>
       </div>
       {real && !P.active && (
@@ -4968,6 +4970,77 @@ function PremiumPage({ shopId }) {
         </div>
       )}
       {msg && <div role="status" className="text-sm" style={{ color: "#16212E" }}>{msg}</div>}
+    </div>
+  );
+}
+
+function DetailedReportPage({ sales, products, expenses }) {
+  const P = useContext(PremiumContext);
+  const [days, setDays] = useState(30);
+  if (!P.active) {
+    return (
+      <div className="rounded-xl p-4 space-y-2 text-sm" style={{ background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}>
+        <div className="font-semibold">📊 Rapport détaillé <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ background: "#A84F081A", color: "#A84F08" }}>Premium</span></div>
+        <p style={{ color: "#5B6B7C" }}>Marge par article, jours forts, comparaison avec la période précédente et export Excel. Essai gratuit de 7 jours.</p>
+        <button type="button" onClick={P.openPremium} className="w-full min-h-[44px] rounded-lg font-medium" style={{ background: "#0B5FA8", color: "#FFFFFF" }}>Découvrir le Premium</button>
+      </div>
+    );
+  }
+  const now = Date.now(), span = days * 86400000;
+  const cur = (sales || []).filter((x) => x.date >= now - span);
+  const prev = (sales || []).filter((x) => x.date >= now - 2 * span && x.date < now - span);
+  const byId = Object.fromEntries((products || []).map((x) => [x.id, x]));
+  const costOf = (list) => list.reduce((t, sl) => t + (sl.items || []).reduce((u, it) => u + (Number(byId[it.id]?.costPrice) || 0) * (Number(it.qty) || 0), 0), 0);
+  const sum = (list) => list.reduce((t, x) => t + (Number(x.total) || 0), 0);
+  const expSum = (a, b) => (expenses || []).filter((e) => e.date >= a && e.date < b).reduce((t, e) => t + (Number(e.amount) || 0), 0);
+  const ca = sum(cur), caPrev = sum(prev), cost = costOf(cur), exp = expSum(now - span, now + 1);
+  const gross = ca - cost, net = gross - exp;
+  const delta = caPrev > 0 ? Math.round(((ca - caPrev) / caPrev) * 100) : null;
+  const per = {};
+  cur.forEach((sl) => (sl.items || []).forEach((it) => {
+    const e = per[it.name] || (per[it.name] = { name: it.name, qty: 0, ca: 0, cost: 0, known: true });
+    const c = Number(byId[it.id]?.costPrice) || 0;
+    e.qty += Number(it.qty) || 0; e.ca += (Number(it.price) || 0) * (Number(it.qty) || 0); e.cost += c * (Number(it.qty) || 0);
+    if (!c) e.known = false;
+  }));
+  const rows = Object.values(per).sort((a, b) => b.ca - a.ca);
+  const dow = [0, 0, 0, 0, 0, 0, 0];
+  cur.forEach((sl) => { dow[new Date(sl.date).getDay()] += Number(sl.total) || 0; });
+  const names = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+  const best = dow.indexOf(Math.max(...dow));
+  const f = (n) => Math.round(n).toLocaleString("fr-FR");
+  const exportCsv = () => {
+    const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const head = ["Article", "Quantité", "Chiffre d'affaires", "Coût d'achat", "Marge"];
+    const body = rows.map((r) => [r.name, r.qty, r.ca, r.known ? r.cost : "", r.known ? r.ca - r.cost : ""]);
+    const csv = [head, ...body].map((r) => r.map(esc).join(";")).join("\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+    const a = document.createElement("a"); a.href = url; a.download = `rapport-${days}j-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url);
+  };
+  const card = { background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" };
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2">{[7, 30, 90].map((d) => <button key={d} type="button" onClick={() => setDays(d)} className="flex-1 min-h-[44px] rounded-lg text-sm font-medium" style={days === d ? { background: "#0B5FA8", color: "#FFFFFF" } : { background: "#FFFFFF", border: "1px solid #D5E2F0", color: "#16212E" }}>{d} jours</button>)}</div>
+      <div className="rounded-xl p-4 space-y-1 text-sm" style={card}>
+        <div className="flex justify-between"><span>Chiffre d'affaires</span><b>{f(ca)} FCFA</b></div>
+        <div className="flex justify-between" style={{ color: "#5B6B7C" }}><span>Période précédente</span><span>{f(caPrev)} FCFA{delta !== null ? ` (${delta >= 0 ? "+" : ""}${delta} %)` : ""}</span></div>
+        <div className="flex justify-between"><span>Coût d'achat des articles vendus</span><span>{f(cost)} FCFA</span></div>
+        <div className="flex justify-between"><span>Marge brute</span><b style={{ color: gross >= 0 ? "#15803D" : "#C23B2B" }}>{f(gross)} FCFA</b></div>
+        <div className="flex justify-between"><span>Dépenses</span><span>{f(exp)} FCFA</span></div>
+        <div className="flex justify-between pt-1" style={{ borderTop: "1px solid #E3EAF2" }}><span>Bénéfice estimé</span><b style={{ color: net >= 0 ? "#15803D" : "#C23B2B" }}>{f(net)} FCFA</b></div>
+        <p className="text-[11px] pt-1" style={{ color: "#5B6B7C" }}>Le coût d'achat n'est connu que pour les articles dont tu as saisi le prix d'achat. Les ventes à crédit sont comptées comme des ventes.</p>
+      </div>
+      {cur.length > 0 && <div className="rounded-xl p-4 text-sm" style={card}>Jour le plus fort : <b>{names[best]}</b> ({f(dow[best])} FCFA sur la période).</div>}
+      <div className="rounded-xl p-4 text-sm space-y-2" style={card}>
+        <div className="flex items-center justify-between"><div className="font-semibold">Par article</div><button type="button" onClick={exportCsv} className="text-xs px-3 min-h-[44px]" style={{ color: "#0B5FA8" }}>Exporter (Excel)</button></div>
+        {rows.length === 0 && <p style={{ color: "#5B6B7C" }}>Aucune vente sur cette période.</p>}
+        {rows.slice(0, 30).map((r) => (
+          <div key={r.name} className="flex items-center justify-between gap-2">
+            <div className="min-w-0"><div className="truncate">{r.name}</div><div className="text-xs" style={{ color: "#5B6B7C" }}>{r.qty} vendu{r.qty > 1 ? "s" : ""} · {f(r.ca)} FCFA</div></div>
+            <div className="text-xs text-right shrink-0" style={{ color: r.known ? (r.ca - r.cost >= 0 ? "#15803D" : "#C23B2B") : "#5B6B7C" }}>{r.known ? `Marge ${f(r.ca - r.cost)}` : "Prix d'achat ?"}</div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -5023,6 +5096,7 @@ function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onL
       )}
       <Card>
         <Row icon={Sparkles} label={SETTINGS_TITLES.premium} onClick={() => onOpen("premium")} />
+        <Row icon={History} label={SETTINGS_TITLES.detailed} onClick={() => onOpen("detailed")} />
         <Row icon={Smartphone} label={SETTINGS_TITLES.fees} onClick={() => onOpen("fees")} />
         <Row icon={Receipt} label={SETTINGS_TITLES.limits} onClick={() => onOpen("limits")} />
         <Row icon={CalendarClock} label={SETTINGS_TITLES.bordereau} onClick={() => onOpen("bordereau")} />
@@ -5192,6 +5266,7 @@ function ReglagesTab({ lockMinutes, setLockMinutes, backupInfo, onBackup, onRest
       {page === "bordereau" && <BordereauPage sales={sales} shopName={shopName} currentUser={currentUser} />}
       {page === "help" && <HelpPage />}
       {page === "premium" && <PremiumPage shopId={shopId} />}
+      {page === "detailed" && <DetailedReportPage sales={sales} products={products} expenses={expenses} />}
       {page === "privacyData" && <PrivacyDataPage shopId={shopId} isAdmin={isAdmin} onLegal={setLegalDoc} onDeleted={onLeaveShop} />}
       {page === "compte" && <MteMoneyAccount shopId={shopId} shopName={shopName} subEnd={subEnd} lifetime={subLifetime} momoEnabled={momoEnabled} momoTx={momoTx} momoFloats={momoFloats} />}
       {page === "business" && isAdmin && (
@@ -7100,6 +7175,7 @@ function AppInner() {
     setPinPrompt("login-vendeur");
   };
   const isPremium = shopId === TEST_SHOP_CODE || (!!premiumUntil && new Date(premiumUntil) > new Date());
+  const hideAds = isPremium && shopId !== TEST_SHOP_CODE; // Premium : une publicité en moins
   const openPremium = () => { pendingSettingsPage = "premium"; window.dispatchEvent(new Event("mte-settings-page")); setTab("reglages"); };
   const premiumCtx = { active: isPremium, until: premiumUntil, trialUsed: premiumTrialUsed, openPremium, refresh: () => setSubTick((n) => n + 1) };
   const askPremium = (what) => { if (window.confirm(`${what}\n\nPasser en Premium (essai gratuit de 7 jours) ?`)) openPremium(); };
@@ -7476,10 +7552,10 @@ function AppInner() {
         </div>
       )}
 
-      <AdSplash isAdmin={isAdmin} onGo={(t, p) => { pendingSettingsPage = p; window.dispatchEvent(new Event("mte-settings-page")); setTab(t); }} />
+      {!hideAds && <AdSplash isAdmin={isAdmin} onGo={(t, p) => { pendingSettingsPage = p; window.dispatchEvent(new Event("mte-settings-page")); setTab(t); }} />}
       <PremiumContext.Provider value={premiumCtx}>
       <main className="max-w-lg md:max-w-3xl mx-auto px-4 pb-4">
-        {["vente", "stock", "clients", "historique", "dashboard", "reglages", "momo"].includes(tab) && (
+        {!hideAds && ["vente", "stock", "clients", "historique", "dashboard", "reglages", "momo"].includes(tab) && (
           <div className="pt-3"><AdBanner isAdmin={isAdmin} onGo={(t, p) => { pendingSettingsPage = p; window.dispatchEvent(new Event("mte-settings-page")); setTab(t); }} /></div>
         )}
         {tab === "stock" && <StockTab alertPhones={alertPhones} canEdit={canStock} depots={depots} categories={categories} products={products} isAdmin={isAdmin} onOpenProduct={setModalProduct} onRequestGerant={() => { setCurrentUser(null); requestGerantLogin(); }} />}
