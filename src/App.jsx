@@ -5086,6 +5086,8 @@ function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onL
             <Row icon={Store} label={SETTINGS_TITLES.shop} onClick={() => onOpen("shop")} />
             <Row icon={BarChart3} label={SETTINGS_TITLES.business} onClick={() => onOpen("business")} />
             <Row icon={Users} label={SETTINGS_TITLES.team} onClick={() => onOpen("team")} />
+            <Row icon={History} label={SETTINGS_TITLES.detailed} onClick={() => onOpen("detailed")} />
+            <Row icon={Sparkles} label={SETTINGS_TITLES.premium} onClick={() => onOpen("premium")} />
           </Card>
           <Card>
             <Row icon={Globe} label={SETTINGS_TITLES.online} onClick={() => onOpen("online")} />
@@ -5095,8 +5097,6 @@ function SettingsMenu({ isAdmin, shopName, shopLogoUrl, currentUser, onOpen, onL
         </>
       )}
       <Card>
-        <Row icon={Sparkles} label={SETTINGS_TITLES.premium} onClick={() => onOpen("premium")} />
-        <Row icon={History} label={SETTINGS_TITLES.detailed} onClick={() => onOpen("detailed")} />
         <Row icon={Smartphone} label={SETTINGS_TITLES.fees} onClick={() => onOpen("fees")} />
         <Row icon={Receipt} label={SETTINGS_TITLES.limits} onClick={() => onOpen("limits")} />
         <Row icon={CalendarClock} label={SETTINGS_TITLES.bordereau} onClick={() => onOpen("bordereau")} />
