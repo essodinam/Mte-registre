@@ -71,6 +71,10 @@ const tag = (stored) => crypto.createHash("sha256").update("v:" + String(stored)
 const BUCKET = "product-photos";
 const isTestOrDemo = (sid) => sid === "TEST-MTE-DEV" || sid.startsWith("DEMO-");
 const PEOPLE = { sellers: "vendeur", cashiers: "caissier" };
+// Réglages que seul le gérant peut modifier (un vendeur ou un caissier connecté ne peut pas les écrire),
+// et coordonnées du gérant qu'ils ne peuvent pas lire. Les données de travail (ventes, stock, clients…) restent ouvertes à tous les rôles.
+const GERANT_WRITE_ONLY = new Set(["alertPhones", "gerantEmail", "momoRates", "salesGoal", "loyaltyRate", "shopLocation", "hours", "lockMinutes", "momoEnabled", "receiptFormat", "publicSlug", "publicPhone", "whatsappChannel", "shopLogo", "purchases", "closures", "expenses"]);
+const GERANT_READ_ONLY = new Set(["gerantEmail", "alertPhones"]);
 const BLOCKED_NAMES = new Set(["ai_usage", "pub", "pubslug", "authfail", "shops_registry"]);
 const KEY_RE = /^([A-Za-z][A-Za-z0-9_-]{0,40}):([A-Za-z0-9-]{1,60})$/;
 
@@ -170,6 +174,7 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: "Interdit." });
       }
       if (suffix !== sid || BLOCKED_NAMES.has(name) || name.startsWith("authfail")) return res.status(403).json({ error: "Accès refusé." });
+      if ((p.role === "vendeur" || p.role === "caissier") && (op === "get" ? GERANT_READ_ONLY : GERANT_WRITE_ONLY).has(name)) return res.status(403).json({ error: "Réservé au gérant." });
       if (op === "deleteAll") {
         if (!isTestOrDemo(sid)) return res.status(403).json({ error: "Interdit." });
         await must(await rest(`kv_store?key=like.${encodeURIComponent("*:" + sid)}`, { method: "DELETE" }));
