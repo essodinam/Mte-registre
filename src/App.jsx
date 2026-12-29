@@ -7564,8 +7564,8 @@ function AppInner() {
         {tab === "chantiers" && <ChantiersTab jobs={jobs} setJobs={setJobs} isAdmin={isAdmin} shopName={shopName} />}
         {tab === "inventaire" && <InventaireTab products={products} isAdmin={canStock} onRequestGerant={() => { setCurrentUser(null); requestGerantLogin(); }} onValidateInventory={validateInventory} />}
         {tab === "momo" && momoEnabled && <MomoTab txs={momoTx} setTxs={setMomoTx} floats={momoFloats} setFloats={setMomoFloats} rates={momoRates} setRates={setMomoRates} isAdmin={isAdmin} sellerName={currentUser?.name} />}
-        {tab === "historique" && <HistoriqueTab sales={sales} />}
-        {tab === "agenda" && <AgendaTab shifts={shifts} attempts={attempts} />}
+        {tab === "historique" && <HistoriqueTab sales={currentUser?.role === "vendeur" ? sales.filter((x) => x.sellerId === currentUser.id) : sales} />}
+        {tab === "agenda" && <AgendaTab shifts={isAdmin ? shifts : shifts.filter((x) => x.personId && x.personId === currentUser?.id)} attempts={isAdmin ? attempts : []} />}
         {tab === "paie" && (
           <PaieTab
             sales={sales}
