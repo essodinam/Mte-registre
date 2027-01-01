@@ -4644,10 +4644,12 @@ const ADS_BANNER = [
   { id: "b3", img: "/ads/b3-momo.png", alt: "Registre Mobile Money", act: "fees" },
   { id: "b4", img: "/ads/b4-parrainage.png", alt: "Parrainage : mois offerts", act: "share" },
   { id: "b5", img: "/ads/b5-horsligne.png", alt: "Vends même sans internet", act: "wa:Bonjour, je veux en savoir plus sur MTE Registre." },
+  { id: "b6", img: "/ads/b6-bonne-annee.png", alt: "Bonne année 2027", act: "share", to: "2027-01-15" },
 ];
 const ADS_SPLASH = [
   { id: "s1", img: "/ads/s1-licence.png", alt: "Licence à vie 70 000 FCFA", act: "compte" },
   { id: "s2", img: "/ads/s2-general.png", alt: "MTE Registre", act: "share" },
+  { id: "s3", img: "/ads/s3-bonne-annee.png", alt: "Bonne année 2027", act: "share", to: "2027-01-15" },
 ];
 let pendingSettingsPage = null;
 const adSafe = {
@@ -4674,8 +4676,8 @@ function useAds() {
   const live = (a) => (!a.from || a.from <= day) && (!a.to || a.to >= day);
   const hide = (cfg && cfg.hide) || [];
   return {
-    banner: [...ADS_BANNER.filter((a) => !hide.includes(a.id)), ...((cfg && cfg.banner) || []).filter(live)],
-    splash: [...ADS_SPLASH.filter((a) => !hide.includes(a.id)), ...((cfg && cfg.splash) || []).filter(live)],
+    banner: [...ADS_BANNER.filter((a) => !hide.includes(a.id) && live(a)), ...((cfg && cfg.banner) || []).filter(live)],
+    splash: [...ADS_SPLASH.filter((a) => !hide.includes(a.id) && live(a)), ...((cfg && cfg.splash) || []).filter(live)],
   };
 }
 function AdBanner({ isAdmin, onGo }) {
