@@ -61,7 +61,9 @@ async function authed(shopId, body, retried = false) {
     throw e;
   }
 }
-const setRole = (shopId, d) => { sessions.set(shopId, { token: d.token, role: d.role || "gerant", pid: d.id, name: d.name }); };
+const roleListeners = new Set();
+const onRoleChange = (cb) => { roleListeners.add(cb); return () => roleListeners.delete(cb); };
+const setRole = (shopId, d) => { sessions.set(shopId, { token: d.token, role: d.role || "gerant", pid: d.id, name: d.name }); roleListeners.forEach((f) => { try { f(); } catch (e) { /* non bloquant */ } }); };
 
 async function get(key, shared = false) {
   if (!shared) {
@@ -219,6 +221,7 @@ export const storage = {
   setGerantPassword,
   deleteShop,
   premiumTrial,
+  onRoleChange,
   pushKey,
   pushSubscribe,
   pushUnsubscribe,

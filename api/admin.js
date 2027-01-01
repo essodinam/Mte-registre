@@ -200,6 +200,15 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
+      case "setStrict": {
+        // Accès strict d'un commerce (voir api/shop.js) : activé ou retiré.
+        if (!validCode(target)) return res.status(400).json({ error: "Code de commerce invalide." });
+        const reg = await readKey(REGISTRY_KEY);
+        if (!(Array.isArray(reg) && reg.some((s) => s.code === target))) return res.status(404).json({ error: "Commerce introuvable." });
+        await writeKey(REGISTRY_KEY, reg.map((s) => (s.code === target ? { ...s, strict: body.on === true } : s)));
+        return res.status(200).json({ ok: true });
+      }
+
       case "setPremium": {
         // Active, prolonge ou retire le Premium d'un commerce (until = date ISO, ou null pour retirer).
         if (!validCode(target)) return res.status(400).json({ error: "Code de commerce invalide." });

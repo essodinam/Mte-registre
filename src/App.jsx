@@ -316,6 +316,8 @@ function useShared(key, fallback, pendingRef, onSyncChange) {
   const [loaded, setLoaded] = useState(false);
   const failedRef = useRef(false); // chargement impossible et aucune copie locale : on n'écrase jamais le serveur dans ce cas
   const [retry, setRetry] = useState(0);
+  const needsReloadRef = useRef(false); // lecture refusée avant la connexion (accès strict) : à refaire une fois connecté
+  useEffect(() => storage.onRoleChange(() => { if (needsReloadRef.current) setRetry((n) => n + 1); }), []);
   const cacheKey = key ? `mte-cache:${key}` : null;
   const pendKey = key ? `mte-pend:${key}` : null;
 
@@ -339,6 +341,7 @@ function useShared(key, fallback, pendingRef, onSyncChange) {
 
   useEffect(() => {
     if (!key) { setValue(fallback); setLoaded(false); return; }
+    if (needsReloadRef.current) { setLoaded(false); needsReloadRef.current = false; } // rechargement après connexion : rien ne s'enregistre avant la fin
     let cancelled = false;
     (async () => {
       const pending = lsRead(pendKey);
@@ -358,6 +361,7 @@ function useShared(key, fallback, pendingRef, onSyncChange) {
         }
       } catch (e) {
         if (cancelled) return;
+        if (e && e.status === 403) needsReloadRef.current = true;
         const cached = lsRead(cacheKey);
         if (pending) { setValue(pending.v); pendingRef.current.set(key, pending.v); onSyncChange(); failedRef.current = false; }
         else if (cached) { setValue(cached.v); failedRef.current = false; }
@@ -1051,6 +1055,13 @@ function DevPanel({ onOpenShop, onClose }) {
     } catch (e) { setBusyMsg("Échec : " + e.message); }
   };
 
+  const toggleStrict = async (s) => {
+    const on = !s.strict;
+    if (!window.confirm(on ? `Activer l'accès strict pour ${s.code} ? Le code du commerce seul ne donnera plus accès aux données : il faudra se connecter.` : `Désactiver l'accès strict pour ${s.code} ?`)) return;
+    try { await adminCall("setStrict", codeRef.current, { target: s.code, on }); setShops((cur) => cur.map((x) => (x.code === s.code ? { ...x, strict: on } : x))); }
+    catch (e) { setBusyMsg("Échec : " + e.message); }
+  };
+
   const grantPremium = async (s) => {
     const active = s.premiumUntil && new Date(s.premiumUntil) > new Date();
     const msg = active ? `Retirer le Premium du commerce ${s.code} ? (OK = retirer, Annuler = rien)` : `Donner 1 mois de Premium au commerce ${s.code} ?`;
@@ -1213,6 +1224,7 @@ function DevPanel({ onOpenShop, onClose }) {
                     <button onClick={() => extendOneMonth(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#15803D1A", color: "#15803D" }}>
                       +1 mois
                     </button>
+                    <button onClick={() => toggleStrict(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: s.strict ? "#15803D1A" : "#5B6B7C1A", color: s.strict ? "#15803D" : "#5B6B7C" }}>{s.strict ? "🔒 Strict" : "🔓 Ouvert"}</button>
                     <button onClick={() => grantPremium(s)} className="text-[11px] px-2 py-1 rounded" style={{ background: "#0B5FA81A", color: "#0B5FA8" }}>
                       {s.premiumUntil && new Date(s.premiumUntil) > new Date() ? "Retirer Premium" : "💎 Premium"}
                     </button>

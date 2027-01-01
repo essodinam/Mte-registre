@@ -75,6 +75,12 @@ const PEOPLE = { sellers: "vendeur", cashiers: "caissier" };
 // et coordonnées du gérant qu'ils ne peuvent pas lire. Les données de travail (ventes, stock, clients…) restent ouvertes à tous les rôles.
 const GERANT_WRITE_ONLY = new Set(["alertPhones", "gerantEmail", "momoRates", "salesGoal", "loyaltyRate", "shopLocation", "hours", "lockMinutes", "momoEnabled", "receiptFormat", "publicSlug", "publicPhone", "whatsappChannel", "shopLogo", "purchases", "closures", "expenses"]);
 const GERANT_READ_ONLY = new Set(["gerantEmail", "alertPhones"]);
+// Accès strict (déploiement progressif) : avec un commerce en mode strict, le code du commerce seul (session « open »)
+// ne donne accès qu'à ce qu'il faut pour afficher l'écran de connexion. Le reste exige la connexion d'une personne.
+//   - activé par commerce (registre : strict = true, bouton dans l'espace développeur) ou pour tous (variable STRICT_ACCESS_ALL=1)
+const OPEN_READ = new Set(["shopName", "shopLogo", "businessType", "sellers", "cashiers", "adminPin"]);
+const OPEN_SETUP_WRITE = new Set(["businessType", "shopName"]); // création d'un commerce : seulement tant qu'aucun gérant n'existe
+const strictCache = new Map();
 const BLOCKED_NAMES = new Set(["ai_usage", "pub", "pubslug", "authfail", "shops_registry"]);
 const KEY_RE = /^([A-Za-z][A-Za-z0-9_-]{0,40}):([A-Za-z0-9-]{1,60})$/;
 
@@ -94,6 +100,16 @@ export default async function handler(req, res) {
   const SH = { apikey: c.KEY, Authorization: `Bearer ${c.KEY}` }; // accès au stockage des photos (clé serveur)
   const delKey = async (key) => must(await rest(`kv_store?key=eq.${encodeURIComponent(key)}`, { method: "DELETE" }));
   const out = (code, obj, p) => { const t = p ? refreshed(c, p) : undefined; return res.status(code).json(t ? { ...obj, token: t } : obj); };
+  const strictOn = async (sid) => {
+    if (isTestOrDemo(sid)) return false;
+    if (process.env.STRICT_ACCESS_ALL === "1") return true;
+    const hit = strictCache.get(sid);
+    if (hit && Date.now() - hit.t < 30000) return hit.v;
+    const reg = await readKey(REGISTRY_KEY);
+    const v = !!(Array.isArray(reg) && reg.find((x) => x.code === sid)?.strict);
+    strictCache.set(sid, { v, t: Date.now() });
+    return v;
+  };
   try {
     // ----- Sans session : abonnement, enregistrement d'essai, parrainage -----
     if (action === "status" || action === "register") {
@@ -174,6 +190,10 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: "Interdit." });
       }
       if (suffix !== sid || BLOCKED_NAMES.has(name) || name.startsWith("authfail")) return res.status(403).json({ error: "Accès refusé." });
+      if (p.role === "open" && (await strictOn(sid))) {
+        const setupOk = op === "set" && OPEN_SETUP_WRITE.has(name) && !(await readKey(`adminPin:${sid}`));
+        if (!(op === "get" ? OPEN_READ.has(name) : setupOk)) return res.status(403).json({ error: "Connecte-toi avec ton code.", code: "login" });
+      }
       if ((p.role === "vendeur" || p.role === "caissier") && (op === "get" ? GERANT_READ_ONLY : GERANT_WRITE_ONLY).has(name)) return res.status(403).json({ error: "Réservé au gérant." });
       if (op === "deleteAll") {
         if (!isTestOrDemo(sid)) return res.status(403).json({ error: "Interdit." });
@@ -344,6 +364,7 @@ export default async function handler(req, res) {
       return out(200, { ok: true, list: [...arr, person].map((x) => ({ ...x, pin: x.pin ? "set" : null })) }, p);
     }
 
+    if ((action === "photoSign" || action === "photoDelete") && p.role === "open" && (await strictOn(sid))) return res.status(403).json({ error: "Connecte-toi avec ton code.", code: "login" });
     if (action === "photoSign") {
       const kind = body.kind === "logo" ? "logo" : "product";
       const pid = String(body.productId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
